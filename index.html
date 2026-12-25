@@ -2,9 +2,12 @@
 <html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>FLAME TV</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="FLAME TV">
 <meta name="claude:search" content="FLAME TV is a 3D third-person battle royale shooter against bots, with squad battle and one-on-one modes. Players jump from a plane, loot, drive vehicles and place instant cover walls. Menu and controls are in Russian.">
 <style>
-*{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 html,body{width:100%;height:100%;overflow:hidden;background:#140a06;font:14px system-ui,sans-serif;color:#fff;touch-action:none}
 canvas#c,#touch{position:fixed;inset:0;width:100%;height:100%}
 [hidden]{display:none!important}
@@ -375,7 +378,7 @@ function sound(kind,x,z){
  const s=AC.createBufferSource(),f=AC.createBiquadFilter();s.buffer=noise;f.type='lowpass';
  const[fr,vol,dur]={shot:[2500,.22,.12],boom:[500,.6,.6],step:[400,.1,.06],wall:[5000,.15,.2],hit:[6000,.2,.05]}[kind];
  f.frequency.value=fr;g.gain.setValueAtTime(vol*v,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(f);f.connect(g);s.start(t,Math.random()*.3,dur)}
-function audioInit(){if(AC)return;try{AC=new AudioContext();noise=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}catch(e){}}
+function audioInit(){if(AC){if(AC.state!='running')AC.resume();return}try{AC=new(window.AudioContext||window.webkitAudioContext)();noise=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}catch(e){}}
 /* ---------- персонажи ---------- */
 function makeChar(team,isBot){
  const fem=Math.random()<.3;
@@ -1056,10 +1059,14 @@ function hud(zoom){
  $('bCar').hidden=!(nearCar||me.car);$('bCar').textContent=me.car?'Выйти':'🚗 Сесть';$('bSeat').hidden=!me.car;
  $('bRev').hidden=!nearDown;
  $('carT').textContent=me.car?`${CARS[me.car.type].n} · прочность ${Math.max(0,me.car.hp|0)} · топливо ${me.car.fuel|0}% · ${Math.abs(me.car.v*3.6)|0} км/ч`:''}
+/* ---------- iPhone ---------- */
+for(const t of['pointerdown','touchend'])addEventListener(t,audioInit,true);
+for(const t of['gesturestart','gesturechange','dblclick'])document.addEventListener(t,e=>e.preventDefault(),{passive:false});
+document.addEventListener('touchmove',e=>{if(!e.target.closest('.screen'))e.preventDefault()},{passive:false});
 /* ---------- поворот экрана ---------- */
 let ROT=false;
-function fit(){ROT=innerHeight>innerWidth&&matchMedia('(pointer:coarse)').matches;const r=$('root');r.classList.toggle('rot',ROT);r.classList.toggle('narrow',(ROT?innerHeight:innerWidth)<640)}
-addEventListener('resize',fit);fit();
+function fit(){if(document.activeElement?.tagName=='INPUT')return;ROT=innerHeight>innerWidth&&matchMedia('(pointer:coarse)').matches;const r=$('root');r.classList.toggle('rot',ROT);r.classList.toggle('narrow',(ROT?innerHeight:innerWidth)<640)}
+addEventListener('resize',fit);addEventListener('focusout',()=>setTimeout(fit,300));fit();
 /* координаты пальца в повёрнутой игре */
 const PX=e=>ROT?e.clientY:e.clientX,PY=e=>ROT?innerWidth-e.clientX:e.clientY;
 /* ---------- управление ---------- */
@@ -1144,6 +1151,10 @@ function lobbyUI(list,mode){
   for(let i=0;i<size;i++){const r=document.createElement('p');r.textContent=mine[i]?mine[i].name:(mode=='ult'?'ждём друга…':'бот');d.appendChild(r)}el.appendChild(d)}}
 function netOpen(){netClose();$('net').hidden=false;$('menu').hidden=true;$('netStart').hidden=false;$('code').textContent='';lobbyUI();$('bTeam').hidden=$('bStart').hidden=true;$('nick').value=store('flametv_nick')||'';netText('Все телефоны должны быть в интернете.')}
 function needLib(){if(window.Peer)return false;netText('Не загрузилась библиотека связи. Проверь интернет и обнови страницу.');return true}
+/* свернул игру, чтобы отправить код: переподключаемся к сервису связи */
+function revivePeer(){if(PEER&&PEER.disconnected&&!PEER.destroyed)PEER.reconnect()}
+function keepAlive(p){p.on('disconnected',()=>setTimeout(revivePeer,1000))}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){revivePeer();if(AC)AC.resume()}});
 /* ---------- лобби: хозяин ---------- */
 const teamCount=t=>ROOM.players.filter(p=>p.team==t).length;
 function sendLobby(){
@@ -1152,7 +1163,7 @@ function sendLobby(){
  $('bStart').hidden=ROOM.mode=='ult'&&ROOM.players.length<2;$('bTeam').hidden=ROOM.mode=='ult'}
 function hostRoom(mode){
  netClose();if(needLib())return;const code=String(100000+ri(900000));store('flametv_nick',$('nick').value);netText('Создаю комнату…');
- PEER=new Peer(ID+code);
+ PEER=new Peer(ID+code);keepAlive(PEER);
  PEER.on('open',()=>{ROOM={mode,players:[{name:nick(),team:0}],started:false};$('netStart').hidden=true;$('code').textContent=code;netText('Отправь этот код друзьям. Не сворачивай игру.');sendLobby()});
  PEER.on('connection',conn=>{
   const p={conn,name:'Игрок',team:0,idx:-1};
@@ -1166,7 +1177,7 @@ function hostRoom(mode){
   conn.on('close',()=>{const i=LINKS.indexOf(p);if(i<0||!ROOM)return;LINKS.splice(i,1);ROOM.players.splice(ROOM.players.indexOf(p),1);
    if(G&&G.net=='host'&&p.idx>=0){const c=G.chars[p.idx];c.remote=false;c.isBot=true;msg(c.name+' вышел, за него играет бот','#f99');bothReady()}
    else sendLobby()})});
- PEER.on('error',e=>netText('Ошибка связи: '+e.type+'. Попробуй ещё раз.'))}
+ PEER.on('error',e=>{if(e.type!='network'&&e.type!='disconnected')netText('Ошибка связи: '+e.type+'. Попробуй ещё раз.')})}
 /* ---------- лобби: гость ---------- */
 function joinRoom(){
  netClose();if(needLib())return;const code=$('codeIn').value.replace(/\D/g,'');if(code.length!=6){netText('Код состоит из 6 цифр.');return}
