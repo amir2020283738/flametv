@@ -37,7 +37,12 @@ button:disabled{opacity:.35}
 #bSpec{left:50%;top:52px;transform:translateX(-50%)}
 #bBag{right:12px;top:142px;font-size:20px}
 #bag{position:fixed;left:50%;top:40px;transform:translateX(-50%);z-index:4;background:#000d;border:1px solid #fff6;border-radius:12px;padding:8px 12px;min-width:250px;max-height:78%;overflow:auto;touch-action:pan-y;text-align:center}#bag p{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:5px 0}#hud #bag button{position:static;padding:5px 10px}
-#root.short #mini{width:92px;height:92px}#root.short #bBag{right:108px;top:8px}#root.short #bAim{right:114px;bottom:122px}
+#root.short #mini{width:92px;height:92px}#root.short #bBag{right:108px;top:8px}#root.short #bAim{right:24px;bottom:180px}
+select{font:14px system-ui;padding:6px;border-radius:8px;max-width:80vw;touch-action:auto}
+#bRun{right:262px;bottom:94px}#bRun.on{background:#ff6a00}#bSkill{right:214px;bottom:232px}#bSkill.cd{opacity:.5;font-size:15px!important}#bEmo{right:146px;top:8px;font-size:20px}
+#root.short #bEmo{right:164px}
+#emo{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#000c;border:1px solid #fff6;border-radius:14px;padding:10px;width:min(340px,80%)}
+#emo[hidden]{display:none}#hud #emo button{position:static;padding:9px 6px;font-size:13px}
 #bTake{left:50%;bottom:150px;transform:translateX(-50%);background:#1d7a2fcc!important}
 #bRev{left:50%;bottom:196px;transform:translateX(-50%);background:#c0392bdd!important;font-size:18px}
 #bCar{left:50%;bottom:104px;margin-left:-90px}#bSeat{left:50%;bottom:104px;margin-left:12px}
@@ -82,7 +87,7 @@ button:disabled{opacity:.35}
  <div id="prog" hidden><i></i></div>
  <button class="r" id="bFire">🔫</button><button class="r" id="bWall">🧊</button><button class="r" id="bAim">🎯</button><button class="r" id="bJump">⤒</button><button class="r" id="bCrouch">🧎</button><button class="r" id="bProne">🛌</button><button class="r" id="bReload">🔄</button>
  <button class="r" id="bMed">➕</button><button class="r" id="bNade">💣</button><button class="r" id="bSmoke">💨</button>
- <button id="bBag">🎒</button><div id="bag" hidden></div><button id="bSpec" hidden>Следующий ▶</button><button id="bTake" hidden></button><button id="bRev" hidden>✋ Держи: поднять</button><button id="bCar" hidden></button><button id="bSeat" hidden>Место ⇄</button>
+ <button id="bRun" class="r">🏃</button><button id="bSkill" class="r"></button><button id="bEmo">😀</button><div id="emo" hidden></div><button id="bBag">🎒</button><div id="bag" hidden></div><button id="bSpec" hidden>Следующий ▶</button><button id="bTake" hidden></button><button id="bRev" hidden>✋ Держи: поднять</button><button id="bCar" hidden></button><button id="bSeat" hidden>Место ⇄</button>
  <div id="slots"><button id="s0"></button><button id="s1"></button><button id="s2"></button></div>
  <div id="life"><div id="hpT"></div><div id="bar"><div id="hp"></div></div></div>
 </div>
@@ -92,6 +97,8 @@ button:disabled{opacity:.35}
  <div class="row"><button data-k="mode" data-v="kb">Королевская битва</button><button data-k="mode" data-v="bo">Битва отрядов 4×4</button><button data-k="mode" data-v="ult">Ультиматум 1×1</button></div>
  <div class="row" id="sizes"><button data-k="size" data-v="1">Соло</button><button data-k="size" data-v="2">Дуо</button><button data-k="size" data-v="4">Отряд</button></div>
  <div class="row">Боты: <button data-k="diff" data-v="easy">Лёгкий</button><button data-k="diff" data-v="mid">Средний</button><button data-k="diff" data-v="hard">Сложный</button></div>
+ <div class="row">Активный навык: <select id="skA"></select></div>
+ <div class="row">Пассивный навык: <select id="skP"></select></div>
  <div class="row">Автонаводка: <button data-k="aa" data-v="1">Вкл</button><button data-k="aa" data-v="0">Выкл</button></div>
  <div class="row">Графика: <button data-k="gfx" data-v="0">Низкая</button><button data-k="gfx" data-v="1">Средняя</button><button data-k="gfx" data-v="2">Высокая</button></div>
  <button class="go" id="play">ИГРАТЬ</button>
@@ -389,7 +396,7 @@ function makeChar(team,isBot){
  const fem=Math.random()<.3;
  return{team,isBot,name:isBot?pick(fem?NAMES_F:NAMES_M)+pick(TAIL):'Ты',x:0,y:0,z:0,vy:0,yaw:rnd(0,TAU),pitch:0,hp:100,armor:0,helmet:0,pack:0,state:'alive',down:0,rev:0,
   slots:[null,null,{id:Math.random()<.5?'knife':'pan'}],cur:2,cd:0,reload:0,walls:0,wallCd:0,med:0,nade:0,smoke:0,heal:0,stance:0,anim:0,move:0,kills:0,car:null,seat:0,chute:false,inPlane:false,flash:0,
-  look:{fem,skin:pick(SKIN),hair:pick(HAIR),shirt:pick(SHIRT),pants:pick(PANTS),shoe:pick([0x222222,0xeeeeee,0x7b241c,0x5d4037]),h:fem?rnd(.91,.99):rnd(.98,1.07),cap:Math.random()<.3?pick(SHIRT):0,hstyle:ri(3)},
+  skA:ri(7),skP:ri(7),cdA:0,fxA:0,emo:0,emoT:0,look:{fem,skin:pick(SKIN),hair:pick(HAIR),shirt:pick(SHIRT),pants:pick(PANTS),shoe:pick([0x222222,0xeeeeee,0x7b241c,0x5d4037]),h:fem?rnd(.91,.99):rnd(.98,1.07),cap:Math.random()<.3?pick(SHIRT):0,hstyle:ri(3)},
   ai:{t:null,see:0,think:rnd(0,.5),goal:null,style:Math.random(),stuck:0,px:0,pz:0,burst:0,strafe:1,last:null,side:0,sideT:0}}}
 const gun=c=>c.slots[c.cur];
 function giveGun(c,id,extra){const w=WPN[id];return{id,mag:w.mag,res:w.mag*(extra??3)}}
@@ -444,8 +451,9 @@ function say(c,text){
  if(own)msg(c.name+': '+text,'#7df');for(const p of others)(p.q??=[]).push([c.name+': '+text,'#7df'])}
 function damage(c,dmg,by,head){
  if(c.state=='dead'||G.over||G.phase=='shop')return;
+ c.hurtT=G.t;c.emo=0;if(c.skP==4)dmg*=.88;if(c.skA==0&&c.fxA>0)dmg*=.5;
  if(head){dmg*=c.helmet?2-c.helmet*.25:2.2}else if(c.armor){dmg*=1-c.armor*.13}
- if(c.car){c.car.hp-=dmg*.6;dmg*=.45}
+ if(c.car){c.car.hp-=dmg*.6*(c.car.riders[0]&&c.car.riders[0].skP==6?.5:1);dmg*=.45}
  c.flash=.15;c.heal=0;c.rev=0;
  if(by&&by!==c){c.ai.last={x:by.x,z:by.z,t:G.t};if(c===G.me){G.hurt=.5;G.hurtDir=Math.atan2(by.x-c.x,by.z-c.z)}}
  if(c.state=='down'){c.down-=dmg;if(c.down<=0)kill(c,by);return}
@@ -465,14 +473,14 @@ function kill(c,by){
 /* ---------- оружие ---------- */
 function shoot(c,dir,origin){
  const s=gun(c);if(!s||c.cd>0||c.state!='alive'||c.heal>0)return false;
- const w=WPN[s.id];
+ const w=WPN[s.id];c.emo=0;
  if(w.melee){c.cd=w.rate;c.swing=.3;for(const e of G.chars)if(e!==c&&e.state!='dead'&&enemies(c,e)&&hyp(e.x-c.x,e.z-c.z)<w.range&&Math.abs(e.y-c.y)<1.5&&(e.x-c.x)*Math.sin(c.yaw)+(e.z-c.z)*Math.cos(c.yaw)>0){damage(e,w.dmg*(c.isBot?DIFF[G.diff].dmg:1),c);sound('hit',c.x,c.z);break}return true}
  if(c.reload>0)return false;
  if(s.mag<=0){startReload(c);return false}
  s.mag--;c.cd=w.rate;c.flash2=.05;sound('shot',c.x,c.z);
  const muzzle=[c.x+Math.sin(c.yaw)*.7,c.y+bodyH(c)-.35,c.z+Math.cos(c.yaw)*.7];
  const o=origin||[c.x,c.y+bodyH(c)-.2,c.z];
- let spr=w.spr*(c.move>.5?1.5:1)*(c.stance?.65:1)*(!c.isBot&&(c.remote?c.aimOn:input.aim)?.45:1);
+ let spr=(c.skP==2?.6:1)*w.spr*(c.move>.5?1.5:1)*(c.stance?.65:1)*(!c.isBot&&(c.remote?c.aimOn:input.aim)?.45:1);
  if(c.isBot)spr+=DIFF[G.diff].err*(1+2.2*Math.exp(-Math.max(0,c.ai.see-DIFF[G.diff].react)*1.6));
  for(let p=0;p<(w.pel||1);p++){
   const d=[dir[0]+rnd(-spr,spr),dir[1]+rnd(-spr,spr)*.7,dir[2]+rnd(-spr,spr)],l=hyp(...d);d[0]/=l;d[1]/=l;d[2]/=l;
@@ -488,10 +496,10 @@ function shoot(c,dir,origin){
  /* шум слышат боты */
  for(const e of G.chars)if(e.isBot&&e.team!==c.team&&!e.ai.t&&hyp(e.x-c.x,e.z-c.z)<DIFF[G.diff].hear)e.ai.last={x:c.x+rnd(-8,8),z:c.z+rnd(-8,8),t:G.t};
  return true}
-function startReload(c){if(G.net=='guest'){if(c===G.me&&G.t-(G.rl||0)>.5){G.rl=G.t;NG('reload')}return}const s=gun(c);if(!s||WPN[s.id].melee||c.reload>0||s.res<=0||s.mag>=WPN[s.id].mag)return;c.reload=WPN[s.id].rel;c.relMax=c.reload}
+function startReload(c){if(G.net=='guest'){if(c===G.me&&G.t-(G.rl||0)>.5){G.rl=G.t;NG('reload')}return}const s=gun(c);if(!s||WPN[s.id].melee||c.reload>0||s.res<=0||s.mag>=WPN[s.id].mag)return;c.reload=WPN[s.id].rel*(c.skP==3?.5:1);c.relMax=c.reload}
 function finishReload(c){const s=gun(c);if(!s||WPN[s.id].melee)return;const n=Math.min(WPN[s.id].mag-s.mag,s.res);s.mag+=n;s.res-=n}
 /* ---------- стенки ---------- */
-function placeWall(c){if(c===G.me&&NG('wall'))return;
+function placeWall(c,free){if(!free&&c===G.me&&NG('wall'))return;
  if(c.walls<=0||c.wallCd>0||c.state!='alive'||c.car||c.chute||c.inPlane)return;
  c.walls--;c.wallCd=1;const w={hp:260,t:30,born:G.t,parts:[]};
  for(let i=-3;i<=3;i++){const a=c.yaw+i*.27,x=c.x+Math.sin(a)*1.7,z=c.z+Math.cos(a)*1.7,y=c.y-.2;
@@ -518,14 +526,14 @@ function spawnLoot(){
 const itemName=k=>WPN[k]?WPN[k].n:{med:'Аптечка',wall:'Стенки ×2',ammo:'Патроны',nade:'Граната',smoke:'Дым',pack:'Рюкзак',armor1:'Броня 1',armor2:'Броня 2',armor3:'Броня 3',helm1:'Шлем 1',helm2:'Шлем 2',helm3:'Шлем 3'}[k];
 function wantAuto(c,k){
  if(WPN[k])return!WPN[k].melee&&(!c.slots[0]||!c.slots[1]&&c.slots[0].id!==k);
- if(k=='med')return c.med<4+c.pack*3;if(k=='wall')return c.walls<9;if(k=='nade')return c.nade<3;if(k=='smoke')return c.smoke<2;if(k=='pack')return!c.pack;
+ if(k=='med')return c.med<4+c.pack*3+(c.skP==5?3:0);if(k=='wall')return c.walls<9;if(k=='nade')return c.nade<3;if(k=='smoke')return c.smoke<2;if(k=='pack')return!c.pack;
  if(k=='ammo')return[0,1].some(i=>c.slots[i]&&c.slots[i].res<WPN[c.slots[i].id].mag*(5+c.pack*2));
  if(k.startsWith('armor'))return+k[5]>c.armor;return+k[4]>c.helmet}
 function take(c,it){
  const k=it.kind,i=G.loot.indexOf(it);if(i<0)return;G.loot.splice(i,1);
  if(WPN[k]){const old=equip(c,k);if(it.mag!==undefined)Object.assign(c.slots[c.cur],{mag:it.mag,res:it.res});if(old){drop(old.id,c.x+1.2,c.z,c.y);Object.assign(G.loot[G.loot.length-1],{mag:old.mag,res:old.res})}}
  else if(k=='med')c.med++;else if(k=='wall')c.walls=Math.min(9,c.walls+(it.n??2));else if(k=='nade')c.nade++;else if(k=='smoke')c.smoke++;else if(k=='pack')c.pack=1;
- else if(k=='ammo'){for(const j of[0,1])if(c.slots[j])c.slots[j].res+=WPN[c.slots[j].id].mag*2}
+ else if(k=='ammo'){for(const j of[0,1])if(c.slots[j])c.slots[j].res+=WPN[c.slots[j].id].mag*(c.skP==5?4:2)}
  else if(k.startsWith('armor'))c.armor=+k[5];else c.helmet=+k[4];
  if(c===G.me)msg('+ '+itemName(k),'#9f9')}
 /* выбросить из рюкзака: лежит впереди, сам выбросивший и боты это не подбирают */
@@ -555,7 +563,7 @@ function leaveCar(c){const v=c.car;if(!v)return;c.tpN=(c.tpN||0)+1;v.riders[c.se
 function driveCar(v,thr,steer,dt){
  const s=CARS[v.type];if(v.fuel<=0)thr=0;
  v.v+=thr*s.acc*dt;v.v*=1-dt*(thr?.25:1.4);v.v=clamp(v.v,-s.v*.35,s.v);
- v.fuel=Math.max(0,v.fuel-Math.abs(thr)*dt*.55);
+ v.fuel=Math.max(0,v.fuel-Math.abs(thr)*dt*.55*(v.riders[0]&&v.riders[0].skP==6?.5:1));
  v.yaw+=steer*s.turn*dt*clamp(v.v/6,-1,1);
  const nx=v.x+Math.sin(v.yaw)*v.v*dt,nz=v.z+Math.cos(v.yaw)*v.v*dt,wet=terr(nx,nz)<-.6;
  const onBridge=BRIDGES.some(z=>Math.abs(nz-z)<3.2&&Math.abs(nx-riverX(z))<48)&&v.y>2;
@@ -600,6 +608,8 @@ function findCover(c,e){
 const LINES={kill:['есть!','минус один','готов!','видел как я его?'],hit:['по мне стреляют!','прикрой!','я под огнём'],loot:['тут есть лут','беру','нашёл оружие'],go:['идём дальше','я за тобой','смотрю тыл']};
 /* идти к точке, обходя препятствия */
 function goTo(c,x,z,speed,dt,face){
+ if(!c.ai.t&&speed>=4.5&&hyp(x-c.x,z-c.z)>20)speed*=1.35;
+ speed*=(c.fxA>0&&c.skA==3?1.5:1)*(c.skP==1?1.1:1);
  [x,z]=doorWay(c,x,z);
  const a=c.ai,yaw=Math.atan2(x-c.x,z-c.z);
  a.stuckT=(a.stuckT||0)+dt;
@@ -763,7 +773,7 @@ function pointTick(by,r,dt){
 function respawn(m,r){
  const f=makeChar(m.team,m.isBot);
  for(const k of['slots','cur','med','nade','smoke','walls','armor','helmet','pack'])m[k]=f[k];
- Object.assign(m,{state:'alive',hp:100,down:0,rev:0,heal:0,reload:0,stance:0,vy:0,car:null,inPlane:false,chute:true,deadT:0,x:r.x+rnd(-5,5),z:r.z+rnd(-5,5),y:r.y+55,tx:r.x+rnd(-3,3),tz:r.z+rnd(-3,3),tpN:(m.tpN||0)+1});
+ Object.assign(m,{state:'alive',hp:100,down:0,rev:0,heal:0,reload:0,stance:0,vy:0,car:null,inPlane:false,chute:true,deadT:0,emo:0,fxA:0,x:r.x+rnd(-5,5),z:r.z+rnd(-5,5),y:r.y+55,tx:r.x+rnd(-3,3),tz:r.z+rnd(-3,3),tpN:(m.tpN||0)+1});
  if(m.ai)Object.assign(m.ai,{t:null,goal:null,last:null,help:null,wait:0,coverT:0});
  if(m===G.me){G.hurt=0;G.spec=null;$('end').hidden=true;msg('Тебя оживили!','#9f9')}}
 function updateShops(dt){for(const r of G.revs||[]){r.cd-=dt;r.idle+=dt;if(r.idle>.3)r.hold=0}}
@@ -788,10 +798,77 @@ function drawShops(far){
   box(r.x,r.y+.55,r.z-2.3,3.6,1.1,.6,0x8a6a38);box(r.x,r.y+1.2,r.z-2.3,3.8,.12,.8,0xdfe6ec);
   box(r.x,r.y+4,r.z,.3,.9,.3,col);box(r.x,r.y+4,r.z,.9,.3,.3,col)}}
 
+/* ===== Эмоции, навыки и бег ===== */
+const EMOTES=['👋 Привет','😈 Зов демона','😂 Лол','👏 Аплодисменты','🫡 Честь','🏆 Буях','💪 Отжимания','🧘 Медитация'];
+const SKA=[['🛡','Щит','5 сек вдвое меньше урона'],['👁','Разведчик','5 сек видно врагов рядом'],['❤️','Аптечка отряда','+50 здоровья своим рядом'],['💨','Рывок','5 сек очень быстрый бег'],['🧱','Крепость','стенки вокруг тебя'],['🚁','Вызов груза','оружие и броня рядом'],['✨','Быстрое спасение','мгновенно поднять друга']];
+const SKP=[['🩹','Живучесть','здоровье восстанавливается'],['⚡','Спринтер','бег быстрее'],['🎯','Меткий','меньше разброс'],['🔄','Быстрые руки','перезарядка вдвое быстрее'],['🦺','Крепкий','меньше урона'],['🎒','Запасливый','больше патронов и аптечек'],['🚗','Водитель','машина крепче, меньше топлива']];
+const skillId=v=>Math.abs(v|0)%7;
+function setSkill(c,a,p){c.skA=skillId(a);c.skP=skillId(p);c.cdA=0;c.fxA=0;if(c.skP==5)c.med+=2}
+function emote(c,n){
+ if(c===G.me&&NG('emote',n))return;
+ if(!(n>=1&&n<=8)||c.state!='alive'||c.car||c.chute||c.inPlane)return;
+ c.emo=n|0;c.emoT=G.t;c.stance=0;c.heal=0;c.reload=0}
+function useSkill(c){
+ if(c===G.me&&NG('skill'))return;
+ if(c.state!='alive'||c.cdA>0||c.chute||c.inPlane||G.phase=='shop'||G.over)return;
+ const k=c.skA,mates=G.chars.filter(m=>m!==c&&m.team===c.team);
+ if(k==0||k==1||k==3)c.fxA=5;
+ else if(k==2){for(const m of[c,...mates])if(m.state=='alive'&&hyp(m.x-c.x,m.z-c.z)<12)m.hp=Math.min(100,m.hp+50);sound('wall',c.x,c.z)}
+ else if(k==4){if(c.car)return;const yaw=c.yaw;for(let i=0;i<4;i++){c.walls++;c.wallCd=0;const q=c.walls;c.yaw=yaw+i*Math.PI/2;
+   /* стенка от навыка не тратит запас */
+   placeWall(c,true);if(c.walls===q)c.walls--}c.yaw=yaw}
+ else if(k==5){const x=c.x+Math.sin(c.yaw)*3,z=c.z+Math.cos(c.yaw)*3;
+   [pick(['igla','kuznec','taiga']),'armor3','helm3','med','ammo'].forEach((n,i)=>drop(n,x+Math.cos(i*1.26)*1.1,z+Math.sin(i*1.26)*1.1,c.y));sound('boom',x,z)}
+ else{const m=mates.find(m=>m.state=='down'&&hyp(m.x-c.x,m.z-c.z)<6);if(!m)return;m.state='alive';m.hp=50;m.rev=0;msg(`${c.name} поднял: ${m.name}`,'#9f9')}
+ c.cdA=60}
+function updateFun(dt){
+ for(const c of G.chars){
+  if(c.cdA>0)c.cdA=Math.max(0,c.cdA-dt);if(c.fxA>0)c.fxA=Math.max(0,c.fxA-dt);
+  if(c.emo&&(c.state!='alive'||c.car||c.chute||G.t-c.emoT>(c.emo==8?8:4.5)))c.emo=0;
+  if(c.state!='alive')continue;
+  if(c.skP==0&&c.hp<100&&G.t-(c.hurtT??-9)>4)c.hp=Math.min(100,c.hp+2.5*dt);
+  if(c.isBot&&!(c.cdA>0)&&!c.chute&&!c.inPlane&&!c.car)botUse(c,dt)}}
+function botUse(c,dt){
+ const k=c.skA,hurt=G.t-(c.hurtT??-9)<2;
+ if(k==0||k==3){if(hurt)useSkill(c)}
+ else if(k==1){if(!c.ai.t&&Math.random()<dt*.05){let b=null,d=90;for(const e of G.chars)if(e.state=='alive'&&!e.inPlane&&enemies(c,e)){const q=hyp(e.x-c.x,e.z-c.z);if(q<d){d=q;b=e}}if(b){c.ai.last={x:b.x,z:b.z,t:G.t};useSkill(c)}}}
+ else if(k==2){if(c.hp<60)useSkill(c)}
+ else if(k==4){if(hurt&&c.hp<60)useSkill(c)}
+ else if(k==5){if(G.mode=='kb'&&!c.ai.t&&Math.random()<dt*.008)useSkill(c)}
+ else if(G.chars.some(m=>m!==c&&m.team===c.team&&m.state=='down'&&hyp(m.x-c.x,m.z-c.z)<6))useSkill(c)}
+/* ---------- позы эмоций ---------- */
+function emoPose(c){
+ if(!c.emo||c.state!='alive')return null;const t=G.t-c.emoT,s=Math.sin,n=c.emo;
+ const P={hip:.92,dy:0,pitch:0,lean:0,leg:sd=>[0,0,sd*.04],arm:sd=>[0,-.12,sd*.08]};
+ if(n==1)P.arm=sd=>sd>0?[-2.7,-.4,.45+s(t*9)*.35]:[0,-.12,-.08];
+ else if(n==2){const call=t%3<1.8;P.hip=.8+Math.abs(s(t*5))*.07;P.lean=.18;P.leg=sd=>[-.45+(s(t*5)*sd>0?-.35:0),.8+(s(t*5)*sd>0?.5:0),sd*.16];
+  P.arm=sd=>call?[-1.15,-2.0,sd*(.12+s(t*11)*.1)]:[-2.1,-.35,sd*1.05]}
+ else if(n==3){P.lean=-.18+s(t*14)*.07;P.dy=Math.abs(s(t*14))*.03;P.arm=sd=>sd>0?[-.55,-1.7,-.25]:[-2.0,-.6,-.5]}
+ else if(n==4){const o=Math.abs(s(t*9))*.34;P.arm=sd=>[-1.15,-.55,sd*(o-.34)]}
+ else if(n==5)P.arm=sd=>sd>0?[-1.5,-2.2,.75]:[0,0,-.05];
+ else if(n==6){const j=Math.abs(s(t*6));P.dy=j*.35;P.leg=sd=>[-.3*j,.7*j,sd*.1];P.arm=sd=>[-2.9,-.15,sd*(.3+.15*s(t*12))]}
+ else if(n==7){const k=(s(t*4)+1)/2;P.back=.85;P.pitch=1.42-k*.2;P.dy=.14+k*.06;P.leg=sd=>[0,0,sd*.04];P.arm=sd=>[-1.35+(1-k)*.55,-(1-k)*1.25,sd*(.12+(1-k)*.35)]}
+ else{P.hip=.3;P.dy=.12+s(t*2)*.07;P.leg=sd=>[-1.45,2.35,sd*.75];P.arm=sd=>[-.55,-.95,sd*.42]}
+ return P}
+function drawFx(c){
+ if(c.state=='dead')return;const t=G.t-c.emoT,fx=Math.sin(c.yaw),fz=Math.cos(c.yaw);
+ if(c.fxA>0&&c.skA==0)for(let i=0;i<8;i++){const a=i/8*TAU+G.t*3;box(c.x+Math.cos(a)*.75,c.y+1,c.z+Math.sin(a)*.75,.12,.5,.12,0x4fc3ff,a)}
+ if(c.fxA>0&&c.skA==3)for(let i=1;i<4;i++)box(c.x-fx*i*.5,c.y+.9,c.z-fz*i*.5,.3,.08,.08,0xbfefff,c.yaw)
+ if(c.emo==2){
+  for(let i=0;i<20;i++){const a=i/20*TAU+t;box(c.x+Math.cos(a)*1.25,c.y+.05,c.z+Math.sin(a)*1.25,.38,.06,.14,0xff1e1e,-a+1.57)}
+  for(let i=0;i<7;i++){const a=i*2.4+t,h=(t*.8+i*.27)%1.6;box(c.x+Math.cos(a)*.8,c.y+h,c.z+Math.sin(a)*.8,.22,.22,.22,0x3a2340,a,0,'sph')}
+  if(t>1){const g=Math.min(1,(t-1)*1.6),bx=c.x-fx*1.1,bz=c.z-fz*1.1,y=c.y+g*1.5,rx=Math.cos(c.yaw),rz=-Math.sin(c.yaw),col=0x2a0d12;
+   box(bx,y+.2,bz,1.1*g,1.5*g,.3,col,c.yaw,0,'sph');box(bx,y+1.2*g,bz,.75*g,.7*g,.4,col,c.yaw,0,'sph');
+   for(const sd of[-1,1]){for(let i=0;i<3;i++)box(bx+rx*sd*(.35+i*.13)*g,y+(1.55+i*.22)*g,bz+rz*sd*(.35+i*.13)*g,(.2-i*.05)*g,.3*g,(.2-i*.05)*g,0x7a1410,c.yaw);
+    box(bx+rx*sd*.17*g+fx*.22,y+1.25*g,bz+rz*sd*.17*g+fz*.22,.13*g,.07*g,.05,[1.8,.3,.1],c.yaw);
+    box(bx+rx*sd*.95*g,y+.5*g,bz+rz*sd*.95*g,.9*g,.55*g,.06,col,c.yaw)}}}
+ else if(c.emo==8)for(let i=0;i<12;i++){const a=i/12*TAU-t;box(c.x+Math.cos(a)*.95,c.y+.06,c.z+Math.sin(a)*.95,.14,.05,.14,0xffe27a)}
+ else if(c.emo==6)for(let i=0;i<10;i++){const a=i*.63,h=2.6-((t*1.4+i*.31)%2.6);box(c.x+Math.cos(a)*1.1,c.y+h,c.z+Math.sin(a)*1.1,.09,.09,.03,[0xffd23a,0xff4d6d,0x4fc3ff,0x7ee081][i%4],t*6+i)}}
+
 /* ===== Матч, камера, отрисовка, интерфейс ===== */
 buildWorld();
 const TERRAIN=terrainMeshes();
-let SET={mode:'kb',size:1,diff:'mid',gfx:1,aa:1};
+let SET={mode:'kb',size:1,diff:'mid',gfx:1,aa:1,skA:0,skP:0};
 Object.assign(SET,store('flametv_set')||{});
 const ARENAS={bo:{x:430,z:-355,r:62},ult:{x:0,z:0,r:36}};
 function arenaClamp(c){const A=G&&G.arena;if(!A)return;const d=hyp(c.x-A.x,c.z-A.z);if(d>A.r){c.x=A.x+(c.x-A.x)/d*A.r;c.z=A.z+(c.z-A.z)/d*A.r}}
@@ -807,7 +884,7 @@ function startMatch(){
  if(mode=='kb'){
   const size=SET.size,total=48+ri(5),n=Math.floor(total/size)*size;
   for(let i=0;i<n;i++){const c=makeChar(i/size|0,i>0);G.chars.push(c)}
-  G.me=G.chars[0];
+  G.me=G.chars[0];setSkill(G.me,SET.skA,SET.skP);
   spawnLoot();spawnCars();G.revs=makeShops();
   const a=rnd(0,TAU);G.plane={x:-Math.cos(a)*950,z:-Math.sin(a)*950,vx:Math.cos(a)*75,vz:Math.sin(a)*75,yaw:Math.atan2(Math.cos(a),Math.sin(a)),t:0};
   const tt=[];for(const c of G.chars){c.inPlane=true;c.x=G.plane.x;c.z=G.plane.z;c.y=170;const team=c.team;tt[team]??=rnd(4,21);c.jumpAt=tt[team]}
@@ -817,7 +894,7 @@ function startMatch(){
  }else{
   G.arena=ARENAS[mode];const per=mode=='bo'?4:1;
   for(let i=0;i<per*2;i++)G.chars.push(makeChar(i<per?0:1,i>0));
-  G.me=G.chars[0];G.zone={x:G.arena.x,z:G.arena.z,r:G.arena.r,nr:G.arena.r,nx:G.arena.x,nz:G.arena.z};
+  G.me=G.chars[0];setSkill(G.me,SET.skA,SET.skP);G.zone={x:G.arena.x,z:G.arena.z,r:G.arena.r,nr:G.arena.r,nx:G.arena.x,nz:G.arena.z};
   nextRound()}}
 function nextRound(){
  G.round++;G.roundT=G.t;for(const w of[...G.walls])removeWall(w);G.nades=[];G.smokes=[];G.loot=[];
@@ -891,6 +968,12 @@ function aimDir(){ /* направление от бойца в точку по�
  const s=[me.x,me.y+bodyH(me)-.2,me.z],v=o.map((q,i)=>q+d[i]*t-s[i]),l=hyp(...v);return{o:s,d:v.map(q=>q/l)}}
 let nearItem=null,nearCar=null,nearDown=null;
 /* автонаводка: пока стреляешь, прицел тянется к врагу рядом с ним */
+/* ходьба 100, бег 150, бег со стрельбой 125 */
+function runMul(c){
+ if(input.fire||input.shot||keys.KeyF)G.fireT=G.t;
+ const rush=c.fxA>0&&c.skA==3?1.6:1;
+ if(!(input.run||keys.ShiftLeft)||input.aim||c.stance||c.state!='alive'||c.chute||c.heal>0)return rush;
+ return(G.t-(G.fireT??-9)<.4?1.25:1.5)*(c.skP==1?1.15:1)*rush}
 function autoAim(dt){
  const me=G.me,s=gun(me);if(!SET.aa||!s||!(input.fire||input.shot||keys.KeyF)||me.state!='alive'||me.chute||me.inPlane||me.car&&me.seat==0)return;
  const w=WPN[s.id],range=w.melee?5:Math.min(w.range,140),d=lookDir(),zoom=input.aim&&!w.melee?(w.zoom||2):1;let best=null,score=1e9;
@@ -921,8 +1004,11 @@ function playerUpdate(dt){
   me.yaw=cam.yaw;
   if(me.seat==0){if(G.net!='guest')driveCar(me.car,my,-mx,dt);cam.yaw+=angDiff(me.car.yaw,cam.yaw)*Math.min(1,dt*(Math.abs(me.car.v)>3&&G.t-(G.lookT||0)>1.2?3:0))}
  }else{
-  if(!me.chute)me.yaw=cam.yaw;
-  const sp=(me.state=='down'?.9:me.stance==2?1.1:me.stance==1?2.6:input.aim?3:6)*(me.chute?3:1)*(me.heal>0?.4:1);
+  if(!me.chute&&!me.emo)me.yaw=cam.yaw;
+  /* во время эмоции камера смотрит спереди */
+  if(!!me.emo!==!!G.emoCam){G.emoCam=!!me.emo;cam.yaw=me.emo?me.yaw+(me.emo==7?1.9:Math.PI):me.yaw}
+  const sp=(me.state=='down'?.9:me.stance==2?1.1:me.stance==1?2.6:input.aim?3:6)*(me.chute?3:1)*(me.heal>0?.4:1)*runMul(me);
+  if(me.emo&&(l>.05||input.fire||input.shot))me.emo=0;
   if(l>.05){const fx=Math.sin(cam.yaw),fz=Math.cos(cam.yaw),o=me.x,p=me.z;me.x+=(fx*my-fz*mx)*sp*dt;me.z+=(fz*my+fx*mx)*sp*dt;if(!me.chute)collide(me,.4,bodyH(me));arenaClamp(me);me.move=sp/5.5;me.anim+=hyp(me.x-o,me.z-p)*2.2;me.x=clamp(me.x,-980,980);me.z=clamp(me.z,-980,980)
    if(me.move>.6&&Math.floor(me.anim/3.14)!==me.step){me.step=Math.floor(me.anim/3.14);sound('step')}}
   if(me.chute)me.yaw=cam.yaw}
@@ -979,7 +1065,7 @@ function update(dt){
   if(ny<=g){ny=g;c.vy=0;c.grounded=true}else if(c.vy<0&&ny-g<.4){ny=g;c.vy=0;c.grounded=true}else c.grounded=false;
   c.y=ny}
  if(G.net=='host'&&G.mode=='kb')for(const c of G.chars)if(c.remote&&c.state=='alive'&&!c.car&&!c.chute&&!c.inPlane)for(let i=G.loot.length-1;i>=0;i--){const it=G.loot[i];if(hyp(it.x-c.x,it.z-c.z)<1.5&&Math.abs(it.y-c.y)<2&&it.by!==G.chars.indexOf(c)&&wantAuto(c,it.kind))take(c,it)}
- updateCars(dt);updateZone(dt);updateShops(dt);
+ updateCars(dt);updateZone(dt);updateShops(dt);updateFun(dt);
  for(let i=G.walls.length-1;i>=0;i--){const w=G.walls[i];w.t-=dt;if(w.t<=0)removeWall(w)}
  for(let i=G.nades.length-1;i>=0;i--){const n=G.nades[i];n.t-=dt;n.vy-=16*dt;
   const nx=n.x+n.vx*dt,ny=n.y+n.vy*dt,nz=n.z+n.vz*dt;
@@ -1015,21 +1101,23 @@ function drawChar(c,dist){
  const team=G.me.team===c.team&&c!==G.me;
  let y=c.y,pitch=0;
  if(c.state=='dead'){pitch=-1.52*Math.min(1,(G.t-c.deadT)*2.5);y+=.15}else if(c.state=='down'||c.stance==2){pitch=1.4;y+=.28}
- trs(R,c.x,y,c.z,c.yaw,s,s,s,pitch);
+ const E=emoPose(c);if(E){pitch=E.pitch;y+=E.dy}
+ const bk=E&&E.back||0;trs(R,c.x-Math.sin(c.yaw)*bk,y,c.z-Math.cos(c.yaw)*bk,c.yaw,s,s,s,pitch);
  if(team&&c.state!='dead')box(c.x,c.y+bodyH(c)+.55,c.z,.18,.18,.18,c.state=='down'?0xff4444:0x33ddff,G.t*2);
  if(dist>110){part('box',R,0,.45,0,.34,.9,.24,pants);part('box',R,0,1.22,0,.5,.66,.28,shirt);part('box',R,0,1.73,0,.28,.3,.28,skin);return}
  const fine=dist<30;
- const moving=c.move>.05&&c.state!='dead',ph=c.anim,sw=moving?Math.sin(ph)*.75*Math.min(1,c.move+.2):0;
+ const moving=!E&&c.move>.05&&c.state!='dead',ph=c.anim,sw=moving?Math.sin(ph)*.75*Math.min(1,c.move+.2):0;
  const crouch=c.stance==1&&c.state=='alive',sit=!!c.car;
- const hipY=sit?.55:crouch?.55:.92;
+ const hipY=E?E.hip:sit?.55:crouch?.55:.92;
  const w=k.fem?.9:1;
  /* ноги: бедро → голень → обувь */
  for(const sd of[-1,1]){
   let a=sw*sd,b=moving?Math.max(0,-Math.cos(ph)*sd)*1.1:0;
   if(sit){a=-1.4;b=1.4}else if(crouch){a=-1.1+sw*sd*.4;b=1.7}else if(c.chute){a=-.25*sd;b=.3}else if(!c.grounded&&c.vy>1){a=-.6;b=1}
-  joint(J,R,sd*.12*w,hipY,0,a);part('limb',J,0,-.22,0,.16,.46,.17,pants);part('sph',J,0,0,0,.19,.19,.2,pants);
+  let lz=0;if(E)[a,b,lz]=E.leg(sd);
+  joint(J,R,sd*.12*w,hipY,0,a,lz);part('limb',J,0,-.22,0,.16,.46,.17,pants);part('sph',J,0,0,0,.19,.19,.2,pants);
   joint(K,J,0,-.44,0,b);part('limb',K,0,-.2,0,.12,.42,.13,pants);part('sph',K,0,0,0,.17,.17,.17,pants);part('sph',K,0,-.42,.06,.17,.13,.31,shoe);part('box',K,0,-.475,.06,.15,.035,.28,0xdddddd)}
- const lean=crouch?.3:moving&&c.move>.8?.12:0;
+ const lean=E?E.lean:crouch?.3:moving&&c.move>1.3?.24:moving&&c.move>.8?.1:0;
  const T=joint(S,R,0,hipY,0,lean);
  part('sph',T,0,.06,0,.37*w,.26,.25,pants);part('cyl',T,0,.25,0,.31*w,.26,.22,shirt);part('limb',T,0,.45,0,.34*w,.26,.2,shirt);part('cyl',T,0,.145,0,.36*w,.05,.25,0x2a1c12);part('box',T,0,.145,.125,.06,.045,.02,0xd8b04a);part('cyl',T,0,.645,0,.17,.035,.16,shirt);part('sph',T,0,.57,0,.48*w,.23,.27,shirt);
  if(k.fem)part('box',T,0,.45,.11,.32,.14,.08,shirt);
@@ -1049,7 +1137,7 @@ function drawChar(c,dist){
   if(k.cap){part('cyl',T,0,1.02,-.01,.29,.09,.29,k.cap);part('box',T,0,.99,.16,.2,.025,.14,k.cap)}}
  T.set(BODY);
  /* руки и оружие: кисти сходятся на оружии */
- const it=gun(c),w_=it&&WPN[it.id],armed=it&&c.state=='alive'&&!c.chute&&!(c.car&&c.seat==0)&&c.heal<=0&&c.rev<=0;
+ const it=gun(c),w_=it&&WPN[it.id],armed=!E&&it&&c.state=='alive'&&!c.chute&&!(c.car&&c.seat==0)&&c.heal<=0&&c.rev<=0;
  const reviving=c.state=='alive'&&G.chars.some(m=>m.state=='down'&&m.rev>0&&m.revBy===c);
  const hands=(p,x,y_,z)=>{part('sph',p,x,y_,z,.09,.12,.075,skin);if(fine)part('sph',p,x+.045,y_-.015,z+.025,.032,.075,.032,skin);if(fine)for(let f=-1;f<2;f++)part('box',p,x+f*.026,y_-.075,z+.01,.02,.07,.025,skin)};
  for(const sd of[-1,1]){
@@ -1060,12 +1148,14 @@ function drawChar(c,dist){
   else if(c.car&&c.seat==0){a=-1.1;b=-.4}
   else if(armed&&!w_.melee){const aim=clamp(c.pitch,-.8,.8)-(c.reload>0?-.4:0);if(sd<0){a=-.65-aim;b=-1.0;z=.12}else{a=-1.25-aim;b=-.25;z=-.5}}
   else if(armed&&sd<0){a=c.swing>0?-2.2+(.3-c.swing)*6:-.3;b=-.7}
+  if(E)[a,b,z]=E.arm(sd);
   joint(J,T,sd*.29*w,.6,0,a,z);part('sph',J,0,0,0,.14,.14,.14,shirt);part('limb',J,0,-.15,0,.1,.32,.105,shirt);
   joint(K,J,0,-.3,0,b);part('limb',K,0,-.13,0,.075,.28,.08,skin);part('sph',K,0,0,0,.11,.11,.11,shirt);hands(K,0,-.3,0)}
  if(armed){const aim=clamp(c.pitch,-.8,.8);const g=w_.melee?joint(K,T,-.34,.12,.32,-.3):joint(K,T,-.13,.4,w_.len<.4?.4:.24,-aim+(c.reload>0?.5:0));drawGun(g,it.id);
   if(c.flash2>0&&!w_.melee){part('sph',g,0,.02,w_.len*1.15,.16,.16,.26,[1.6,1.3,.3])}}
- else if(it&&!WPN[it.id].melee&&c.state!='dead')drawGun(joint(K,T,0,.4,-.32,-1.57,.6),it.id);
+ else if(!E&&it&&!WPN[it.id].melee&&c.state!='dead')drawGun(joint(K,T,0,.4,-.32,-1.57,.6),it.id);
  if(c.chute){box(c.x,c.y+4.6,c.z,5,1,2.2,k.shirt,c.yaw,0,'sph');for(const sd of[-1,1])box(c.x+Math.cos(c.yaw)*sd,c.y+3.2,c.z-Math.sin(c.yaw)*sd,.04,2.8,.04,0x222222,c.yaw)}}
+const scouted=c=>enemies(G.me,c)&&!c.inPlane&&G.chars.some(m=>m.team===G.me.team&&m.skA==1&&m.fxA>0&&hyp(m.x-c.x,m.z-c.z)<120);
 function drawCar(v){
  const s=CARS[v.type],col=v.dead?0x222222:s.col;trs(R,v.x,v.y,v.z,v.yaw,1,1,1);
  const wheel=(x,z,r)=>{part('cyl',R,x,r/2,z,r,.3,r,0x151515,0,0,1.5708);part('cyl',R,x,r/2,z,r*.45,.32,r*.45,0x999999,0,0,1.5708)};
@@ -1083,7 +1173,7 @@ function render(){
  let focus=me,spect=false;
  if(me.state=='dead'){focus=eye();spect=true}
  const right=[-Math.cos(cam.yaw),0,Math.sin(cam.yaw)];
- const back=me.inPlane?22:me.car?8:me.chute?8:zoom>2?-.3:zoom>1?1.8:spect?5:3.6,sh=me.car||me.inPlane||zoom>2?0:.65;
+ const back=me.inPlane?22:me.car?8:me.chute?8:zoom>2?-.3:zoom>1?1.8:spect?5:me.emo?4.8:3.6,sh=me.car||me.inPlane||zoom>2?0:.65;
  const base=me.inPlane?[G.plane?G.plane.x:me.x,172,G.plane?G.plane.z:me.z]:[focus.x,focus.y+(focus.car?2:bodyH(focus)+.05),focus.z];
  const off=[0,1,2].map(i=>-d[i]*back+right[i]*sh),len=hyp(...off)||1,od=off.map(v=>v/len);
  const hit=me.inPlane?len:Math.min(len,rayWorld(base,od,len).t-.2);
@@ -1097,6 +1187,8 @@ function render(){
  for(const c of G.chars){if(c.inPlane)continue;if(c.state=='dead'&&G.t-c.deadT>25)continue;const dist=hyp(c.x-cam.x,c.z-cam.z);if(dist>far||c===me&&zoom>2)continue;if(dist>14&&(c.x-cam.x)*d[0]+(c.z-cam.z)*d[2]<0)continue;drawChar(c,dist)}
  for(const v of G.cars)if(hyp(v.x-cam.x,v.z-cam.z)<far)drawCar(v);
  drawShops(far);
+ for(const c of G.chars)if((c.emo||c.fxA>0)&&!c.inPlane&&hyp(c.x-cam.x,c.z-cam.z)<90)drawFx(c);
+ for(const c of G.chars)if(c.state!='dead'&&scouted(c))box(c.x,c.y+2.7,c.z,.3,.3,.3,0xff2222,G.t*4);
  for(const it of G.loot){if(it.t===undefined||hyp(it.x-cam.x,it.z-cam.z)>90)continue;const y=it.y+.25+Math.sin(G.t*3+it.t)*.05,k=it.kind,a=G.t+it.t;
   if(WPN[k]){trs(R,it.x,y+.1,it.z,a,1,1,1);drawGun(R,k)}
   else box(it.x,y,it.z,.42,k=='wall'?.5:.3,k=='wall'?.14:.42,k=='med'?0xffffff:k=='wall'?0x8fe3ff:k=='ammo'?0xc9a227:k=='nade'?0x3b5d2a:k=='smoke'?0xaaaaaa:k=='pack'?0x8a6a38:k[0]=='a'?0x4a6a9a:0x7a4a9a,a);
@@ -1134,7 +1226,7 @@ function drawMap(canvas,full){
  if(G.plane){x.fillStyle='#ff7a1a';x.fillRect(X(G.plane.x)-5,Y(G.plane.z)-5,10,10);x.strokeStyle='#fff8';x.beginPath();x.moveTo(X(G.plane.x-G.plane.vx*30),Y(G.plane.z-G.plane.vz*30));x.lineTo(X(G.plane.x+G.plane.vx*30),Y(G.plane.z+G.plane.vz*30));x.stroke()}
  for(const r of G.revs||[]){x.fillStyle='#000';x.fillRect(X(r.x)-6,Y(r.z)-6,12,12);x.fillStyle=r.cd<=0?'#3dff8a':'#888';x.fillRect(X(r.x)-4,Y(r.z)-1.5,8,3);x.fillRect(X(r.x)-1.5,Y(r.z)-4,3,8)}
  for(const v of G.cars)if(!v.dead){x.fillStyle='#ffd23a';x.fillRect(X(v.x)-2,Y(v.z)-2,4,4)}
- for(const c of G.chars){if(c.state=='dead')continue;const mate=c.team===me.team;if(!mate&&!(c.flash2>0&&hyp(c.x-me.x,c.z-me.z)<120))continue;x.fillStyle=mate?(c.state=='down'?'#f44':'#3df'):'#f22';x.beginPath();x.arc(X(c.x),Y(c.z),3,0,TAU);x.fill()}
+ for(const c of G.chars){if(c.state=='dead')continue;const mate=c.team===me.team;if(!mate&&!scouted(c)&&!(c.flash2>0&&hyp(c.x-me.x,c.z-me.z)<120))continue;x.fillStyle=mate?(c.state=='down'?'#f44':'#3df'):'#f22';x.beginPath();x.arc(X(c.x),Y(c.z),3,0,TAU);x.fill()}
  x.save();x.translate(X(me.x),Y(me.z));x.rotate(Math.PI-cam.yaw);x.fillStyle='#fff';x.strokeStyle='#000';x.lineWidth=1;x.beginPath();x.moveTo(0,-8);x.lineTo(5,6);x.lineTo(-5,6);x.closePath();x.fill();x.stroke();x.restore()}
 let hudT=0;
 function hud(zoom){
@@ -1159,7 +1251,9 @@ function hud(zoom){
  document.querySelectorAll('#cmds button').forEach(b=>b.classList.toggle('on',b.dataset.o===me.order));
  $('bTake').hidden=!nearItem;if(nearItem)$('bTake').textContent='Взять: '+itemName(nearItem.kind);
  $('bCar').hidden=!(nearCar||me.car);$('bCar').textContent=me.car?'Выйти':'🚗 Сесть';$('bSeat').hidden=!me.car;
- $('bRev').hidden=!nearDown&&!nearRev;$('bRev').textContent=nearDown?'✋ Держи: поднять':'✚ Держи: оживить команду';$('bSpec').hidden=me.state!='dead';$('bBag').hidden=me.state!='alive'||me.inPlane||me.chute;if($('bBag').hidden)$('bag').hidden=true;else if(!$('bag').hidden)renderBag();
+ $('bRev').hidden=!nearDown&&!nearRev;$('bRev').textContent=nearDown?'✋ Держи: поднять':'✚ Держи: оживить команду';$('bSpec').hidden=me.state!='dead';
+ {const off=me.state!='alive'||me.inPlane||me.chute;for(const id of['bRun','bSkill','bEmo'])$(id).hidden=off;if(off||me.car)$('emo').hidden=true;
+  const cd=me.cdA>0;$('bSkill').textContent=me.fxA>0?'✔'+Math.ceil(me.fxA):cd?Math.ceil(me.cdA):SKA[skillId(me.skA)][0];$('bSkill').classList.toggle('cd',cd&&!(me.fxA>0))}$('bBag').hidden=me.state!='alive'||me.inPlane||me.chute;if($('bBag').hidden)$('bag').hidden=true;else if(!$('bag').hidden)renderBag();
  $('carT').textContent=me.car?`${CARS[me.car.type].n} · прочность ${Math.max(0,me.car.hp|0)} · топливо ${me.car.fuel|0}% · ${Math.abs(me.car.v*3.6)|0} км/ч`:''}
 /* ---------- iPhone ---------- */
 for(const t of['pointerdown','touchend'])addEventListener(t,audioInit,true);
@@ -1204,6 +1298,9 @@ function renderBag(){
  if(h!==bagHtml)$('bag').innerHTML=bagHtml=h}
 function toggleBag(){const b=$('bag');b.hidden=!b.hidden;if(!b.hidden){bagHtml='';renderBag()}}
 press('bBag',toggleBag);
+press('bRun',()=>{input.run=!input.run;$('bRun').classList.toggle('on',input.run);if(input.run)G.me.stance=0});
+press('bSkill',()=>useSkill(G.me));press('bEmo',()=>{$('emo').hidden=!$('emo').hidden});
+EMOTES.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.addEventListener('click',()=>{$('emo').hidden=true;if(G)emote(G.me,i+1)});$('emo').appendChild(b)});
 $('bag').addEventListener('click',e=>{const v=e.target.dataset.d;if(!v||!G)return;if(v=='x'){$('bag').hidden=true;return}if(!NG('drop',v))dropItem(G.me,v);renderBag()});press('bRev',()=>input.revive=true,()=>input.revive=false);
 press('bAim',()=>input.aim=!input.aim);press('bJump',jumpAction);press('bCrouch',()=>{G.me.stance=G.me.stance==1?0:1});press('bProne',()=>{G.me.stance=G.me.stance==2?0:2});
 press('bReload',()=>startReload(G.me));press('bWall',()=>placeWall(G.me));press('bMed',medAction);press('bNade',()=>throwNade(G.me,'nade',lookDir()));press('bSmoke',()=>throwNade(G.me,'smoke',lookDir()));
@@ -1213,10 +1310,10 @@ press('mini',()=>{$('bigmap').hidden=false;hudT=0});press('bigmap',()=>$('bigmap
 addEventListener('keydown',e=>{keys[e.code]=true;if(!G||paused||e.repeat)return;
  if(e.code=='Space'){e.preventDefault();jumpAction()}
  ({KeyR:()=>startReload(G.me),KeyG:()=>placeWall(G.me),KeyQ:()=>placeWall(G.me),KeyE:()=>nearItem?!NG('take',nearItem.id)&&take(G.me,nearItem):carAction(),KeyX:seatAction,KeyC:()=>G.me.stance=G.me.stance==1?0:1,KeyZ:()=>G.me.stance=G.me.stance==2?0:2,
-  Digit1:()=>switchSlot(0),Digit2:()=>switchSlot(1),Digit3:()=>switchSlot(2),Digit4:medAction,Digit5:()=>throwNade(G.me,'nade',lookDir()),Digit6:()=>throwNade(G.me,'smoke',lookDir()),KeyV:()=>{const k=Object.keys(ORDERS);order(k[(k.indexOf(G.me.order)+1)%k.length])},KeyB:()=>ask('med'),KeyN:()=>ask('ammo'),KeyM:()=>{$('bigmap').hidden=!$('bigmap').hidden;hudT=0}})[e.code]?.()});
+  Digit1:()=>switchSlot(0),Digit2:()=>switchSlot(1),Digit3:()=>switchSlot(2),Digit4:medAction,Digit5:()=>throwNade(G.me,'nade',lookDir()),Digit6:()=>throwNade(G.me,'smoke',lookDir()),KeyV:()=>{const k=Object.keys(ORDERS);order(k[(k.indexOf(G.me.order)+1)%k.length])},KeyB:()=>ask('med'),KeyG:()=>useSkill(G.me),KeyT:()=>emote(G.me,1),KeyN:()=>ask('ammo'),KeyM:()=>{$('bigmap').hidden=!$('bigmap').hidden;hudT=0}})[e.code]?.()});
 addEventListener('keyup',e=>keys[e.code]=false);
 /* ---------- настройка управления ---------- */
-const MOVABLE=['joy','bFire','bWall','bAim','bJump','bCrouch','bProne','bReload','bMed','bNade','bSmoke','slots','cmds','mini'];
+const MOVABLE=['joy','bFire','bWall','bAim','bJump','bCrouch','bProne','bReload','bMed','bNade','bSmoke','slots','cmds','mini','bRun','bSkill','bEmo'];
 let LAY=store('flametv_lay')||{},EDIT=false,sel=null,drag=null;
 function applyLay(){for(const id of MOVABLE){const e=$(id),l=LAY[id];
  if(!l){for(const p of['left','top','right','bottom','transform'])e.style[p]='';continue}
@@ -1242,8 +1339,9 @@ $('bSet').onclick=()=>editMode(true);$('eDone').onclick=()=>editMode(false);$('e
 $('eReset').onclick=()=>{LAY={};applyLay()};
 applyLay();
 /* ---------- меню ---------- */
-function syncMenu(){document.querySelectorAll('[data-k]').forEach(b=>b.classList.toggle('on',String(SET[b.dataset.k])===b.dataset.v));$('sizes').style.visibility=SET.mode=='kb'?'':'hidden';store('flametv_set',SET)}
+function syncMenu(){for(const k of['skA','skP'])$(k).value=skillId(SET[k]);document.querySelectorAll('[data-k]').forEach(b=>b.classList.toggle('on',String(SET[b.dataset.k])===b.dataset.v));$('sizes').style.visibility=SET.mode=='kb'?'':'hidden';store('flametv_set',SET)}
 document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;SET[k]=k=='size'||k=='gfx'||k=='aa'?+b.dataset.v:b.dataset.v;syncMenu()});
+for(const[k,L]of[['skA',SKA],['skP',SKP]]){L.forEach(([i,n,d],v)=>{const o=document.createElement('option');o.value=v;o.textContent=`${i} ${n}: ${d}`;$(k).appendChild(o)});$(k).onchange=()=>{SET[k]=+$(k).value;syncMenu()}}
 $('watch').onclick=()=>{$('end').hidden=true};$('play').onclick=startMatch;$('again').onclick=()=>{if(G&&G.net=='host')startOnline();else startMatch()};$('home').onclick=toMenu;
 syncMenu();toMenu();
 let last=performance.now();
@@ -1297,7 +1395,7 @@ function hostRoom(mode){
   conn.on('data',d=>{if(!ROOM)return;
    if(d.k=='hello'){const t=ROOM.mode=='bo'?(teamCount(1)<=teamCount(0)&&teamCount(1)<4?1:teamCount(0)<4?0:1):ROOM.mode=='ult'?(teamCount(1)<1?1:teamCount(0)<1?0:-1):freeTeam();
     if(ROOM.started||t<0||teamCount(t)>=teamCap()||ROOM.players.length>=8){to(conn,{k:'full'});return}
-    p.name=String(d.name).slice(0,12);p.team=t;ROOM.players.push(p);LINKS.push(p);sendLobby()}
+    p.sk=Array.isArray(d.sk)?d.sk:[0,0];p.name=String(d.name).slice(0,12);p.team=t;ROOM.players.push(p);LINKS.push(p);sendLobby()}
    else if(!LINKS.includes(p))return;
    else if(d.k=='team'&&!ROOM.started)nextTeam(p);
    else if(!G||G.net!='host'||p.idx<0)return;else if(d.k=='i')applyInput(p.idx,d);else if(d.k=='a')remoteAction(p.idx,d.a,d.v)});
@@ -1310,7 +1408,7 @@ function joinRoom(){
  netClose();if(needLib())return;const code=$('codeIn').value.replace(/\D/g,'');if(code.length!=6){netText('Код состоит из 6 цифр.');return}
  store('flametv_nick',$('nick').value);netText('Подключаюсь…');PEER=new Peer();
  PEER.on('open',()=>{const c=LINK=PEER.connect(ID+code,{reliable:true});
-  c.on('open',()=>{if(LINK===c){send({k:'hello',name:nick()});netText('Подключился. Ждём, пока хозяин нажмёт «Старт».')}});
+  c.on('open',()=>{if(LINK===c){send({k:'hello',name:nick(),sk:[SET.skA,SET.skP]});netText('Подключился. Ждём, пока хозяин нажмёт «Старт».')}});
   c.on('data',d=>{if(LINK!==c)return;
    if(d.k=='lobby'){$('netStart').hidden=true;lobbyUI(d.list,d.mode,d.size);$('bTeam').hidden=d.mode=='ult'}
    else if(d.k=='full'){netClose();netOpen();netText('Комната заполнена или матч уже начался.')}
@@ -1330,7 +1428,7 @@ function newNet(role,mode){input.shot=input.tap=false;document.activeElement?.bl
 function startOnline(){
  if(!ROOM)return;ROOM.started=true;newNet('host',ROOM.mode);if(G.mode=='kb'){startKB();return}const size=ROOM.mode=='ult'?1:4;
  for(const t of[0,1]){const hum=ROOM.players.filter(p=>p.team==t);
-  for(let i=0;i<size;i++){const p=hum[i],c=makeChar(t,!p);G.cash[G.chars.length]=1500;
+  for(let i=0;i<size;i++){const p=hum[i],c=makeChar(t,!p);if(p)setSkill(c,...(p.sk||[SET.skA,SET.skP]));G.cash[G.chars.length]=1500;
    if(p){c.name=p.name;if(p.conn){c.remote=true;c.in={};p.idx=G.chars.length}else G.me=c}
    G.chars.push(c)}}
  const list=G.chars.map(c=>({name:c.name,team:c.team,look:c.look,bot:c.isBot}));
@@ -1341,7 +1439,7 @@ function startKB(){
  const size=ROOM.size,n=Math.floor((48+ri(5))/size)*size;
  G.knock=size>1;const queue=[0,1,2,3,4,5,6,7].map(t=>ROOM.players.filter(p=>p.team==t));for(const p of LINKS)p.done=false;
  for(let i=0;i<n;i++){const t=i/size|0,p=queue[t]?.shift(),c=makeChar(t,!p);
-  if(p){c.name=p.name;if(p.conn){c.remote=true;c.in={};p.idx=i;p.loot=null;p.tick=0}else G.me=c}
+  if(p){setSkill(c,...(p.sk||[SET.skA,SET.skP]));c.name=p.name;if(p.conn){c.remote=true;c.in={};p.idx=i;p.loot=null;p.tick=0}else G.me=c}
   G.chars.push(c)}
  spawnLoot();spawnCars();G.revs=makeShops();
  const a=rnd(0,TAU);G.plane={x:-Math.cos(a)*950,z:-Math.sin(a)*950,vx:Math.cos(a)*75,vz:Math.sin(a)*75,yaw:Math.atan2(Math.cos(a),Math.sin(a)),t:0};
@@ -1363,7 +1461,7 @@ function bothReady(){if(G.phase=='shop'&&G.chars.every((c,i)=>c.isBot||G.ready[i
 /* ---------- хозяин ---------- */
 function applyInput(i,d){
  const c=G.chars[i];c.in=d;if(d.fire)c.tapIn=d;
- if(G.phase=='play'&&c.state!='dead'&&d.round==G.round&&!c.car&&!c.inPlane&&d.tp==(c.tpN||0)){c.chute=d.chute;c.x=d.x;c.y=d.y;c.z=d.z;arenaClamp(c);c.yaw=d.yaw;c.pitch=d.pitch;c.stance=d.stance;c.move=d.move;c.anim=d.anim;c.aimOn=d.aim}}
+ if(G.phase=='play'&&c.state!='dead'&&d.round==G.round&&!c.car&&!c.inPlane&&d.tp==(c.tpN||0)){c.chute=d.chute;if(c.emo&&(d.mx||d.my||d.fire))c.emo=0;c.x=d.x;c.y=d.y;c.z=d.z;arenaClamp(c);c.yaw=d.yaw;c.pitch=d.pitch;c.stance=d.stance;c.move=d.move;c.anim=d.anim;c.aimOn=d.aim}}
 function remoteFire(dt){
  for(const c of G.chars){
   if(!c.remote)continue;const d=c.in;if(!d||G.phase!='play'){c.fired=false;continue}
@@ -1388,9 +1486,11 @@ function remoteAction(i,a,v){
  else if(a=='wall')placeWall(c);
  else if(a=='order'){if(c.state!='dead'&&ORDERS[v])orderBy(c,v)}
  else if(a=='ask'){if(GIVE[v])askBy(c,v)}
- else if(a=='drop')dropItem(c,v);else if(a=='reload')startReload(c);else if(a=='med'){if(c.med>0&&c.hp<100&&c.heal<=0&&c.state=='alive')c.heal=3}
+ else if(a=='drop')dropItem(c,v);
+ else if(a=='emote')emote(c,v);
+ else if(a=='skill')useSkill(c);else if(a=='reload')startReload(c);else if(a=='med'){if(c.med>0&&c.hp<100&&c.heal<=0&&c.state=='alive')c.heal=3}
  else if(a=='nade'||a=='smoke')throwNade(c,a,v);else if(a=='slot'){if(c.slots[v]&&c.cur!==v){c.cur=v;c.reload=0;c.cd=.25}}}
-const KEYS=['x','y','z','yaw','pitch','stance','move','anim','hp','state','cur','slots','walls','med','nade','smoke','armor','helmet','heal','reload','relMax','flash','flash2','swing','kills','deadT','down','rev'];
+const KEYS=['x','y','z','yaw','pitch','stance','move','anim','hp','state','cur','slots','walls','med','nade','smoke','armor','helmet','heal','reload','relMax','flash','flash2','swing','kills','deadT','down','rev','emo','emoT','skA','skP','cdA','fxA'];
 const R2=v=>typeof v=='number'?Math.round(v*100)/100:v;
 const pack=(c,i)=>[i,c.chute?1:0,c.inPlane?1:0,...KEYS.map(k=>k=='slots'?c.slots.map(q=>q&&{id:q.id,mag:q.mag,res:q.res}):R2(c[k]))];
 function sendSnap(){
