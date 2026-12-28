@@ -520,7 +520,7 @@ function finishReload(c){const s=gun(c);if(!s||WPN[s.id].melee)return;const n=Ma
 /* ---------- стенки ---------- */
 function placeWall(c,free){if(!free&&c===G.me&&NG('wall'))return;
  if(c.walls<=0||c.wallCd>0||c.state!='alive'||c.car||c.chute||c.inPlane)return;
- c.walls--;c.wallCd=1;const w={hp:260,t:30,born:G.t,parts:[]};
+ c.walls--;c.wallCd=1;const w={team:c.team,hp:260,t:30,born:G.t,parts:[]};
  for(let i=-3;i<=3;i++){const a=c.yaw+i*.27,x=c.x+Math.sin(a)*1.7,z=c.z+Math.cos(a)*1.7,y=c.y-.2;
   const col=addCol({x0:x-.28,x1:x+.28,y0:y,y1:y+2.1,z0:z-.28,z1:z+.28,wall:w});w.parts.push({x,y,z,a,col})}
  G.walls.push(w);sound('wall',c.x,c.z)}
@@ -531,9 +531,9 @@ function throwNade(c,type,dir){if(c===G.me&&NG(type,dir))return;
  if(c.state!='alive'||c.car||(type=='nade'?c.nade:c.smoke)<=0||c.cd>0)return;
  if(type=='nade')c.nade--;else c.smoke--;c.cd=.8;
  G.nades.push({type,by:c,x:c.x,y:c.y+1.5,z:c.z,vx:dir[0]*20,vy:dir[1]*20+5,vz:dir[2]*20,t:2.2})}
-function explode(x,y,z,by,r,dmg){
+function explode(x,y,z,by,r,dmg,skip){
  G.booms.push({x,y,z,t:.45,r});sound('boom',x,z);
- for(const e of G.chars){if(e.state=='dead'||(by&&e!==by&&!enemies(by,e)))continue;const d=hyp(e.x-x,e.y+1-y,e.z-z);
+ for(const e of G.chars){if(e.state=='dead'||skip&&skip.includes(e)||(by&&e!==by&&!enemies(by,e)))continue;const d=hyp(e.x-x,e.y+1-y,e.z-z);
   if(d<r){const v=[e.x-x,e.y+1-y,e.z-z],l=d||1;if(d<1||rayWorld([x,y+.3,z],v.map(q=>q/l),d).t>=d-.5)damage(e,dmg*(1-d/r*.7),by)}}
  for(const w of[...G.walls])if(hyp(w.parts[3].x-x,w.parts[3].z-z)<r)hitWall(w,170)}
 /* ---------- лут ---------- */
@@ -596,7 +596,7 @@ function driveCar(v,thr,steer,dt){
  for(const e of G.chars)if(e.state=='alive'&&!e.car&&Math.abs(v.v)>8&&hyp(e.x-v.x,e.z-v.z)<1.7&&v.riders[0]&&enemies(e,v.riders[0]))damage(e,Math.abs(v.v)*3*dt*6,v.riders[0])}
 function updateCars(dt){
  for(const v of G.cars){
-  if(v.hp<=0){if(!v.dead){v.dead=true;const by=v.riders.find(r=>r);for(const r of[...v.riders])if(r){leaveCar(r);damage(r,70,null)}explode(v.x,v.y+1,v.z,null,8,90)}continue}
+  if(v.hp<=0){if(!v.dead){v.dead=true;const by=v.riders.find(r=>r);const out=v.riders.filter(r=>r);for(const r of out){leaveCar(r);if(r.hp>50&&r.state=='alive'){r.hp-=50;r.hurtT=G.t;r.flash=.15;if(r===G.me)G.hurt=.5}else damage(r,999,null)}explode(v.x,v.y+1,v.z,null,8,90,out)}continue}
   if(!v.riders[0]){if(Math.abs(v.v)>.2)driveCar(v,0,0,dt)}
   const S=CARS[v.type].seats;
   v.riders.forEach((r,i)=>{if(!r)return;const[sx,sz]=S[i];r.x=v.x+Math.cos(v.yaw)*sx+Math.sin(v.yaw)*sz;r.z=v.z-Math.sin(v.yaw)*sx+Math.cos(v.yaw)*sz;r.y=v.y+(v.type=='moto'?.15:.1);if(r.isBot&&!r.ai.t)r.yaw=v.yaw})}}
@@ -672,15 +672,29 @@ function pickGoal(c){
   const me=l,o=l.order,follow={x:me.x+rnd(-6,6),z:me.z+rnd(-6,6),follow:1};
   if(o=='stay')return{x:l.stay.x+rnd(-4,4),z:l.stay.z+rnd(-4,4)};
   if(o=='attack'){let e=null,d=250;for(const m of G.chars)if(m.team!==c.team&&m.state!='dead'&&!m.inPlane){const k=hyp(m.x-c.x,m.z-c.z);if(k<d){d=k;e=m}}return e?{x:e.x+rnd(-5,5),z:e.z+rnd(-5,5),rush:1}:follow}
-  const reach=o=='loot'?100:45,leash=o=='loot'?110:40;
+  const reach=o=='loot'?100:22,leash=o=='loot'?110:22;
   if(o!='come'&&hyp(me.x-c.x,me.z-c.z)<leash){let b=null,d=reach;for(const it of G.loot){const k=hyp(it.x-c.x,it.z-c.z);if(k<d&&hyp(it.x-me.x,it.z-me.z)<leash&&it.by===undefined&&wantAuto(c,it.kind)){d=k;b=it}}
    if(b){say(c,pick(['иду за лутом','вижу лут','сейчас заберу']));return{x:b.x,z:b.z,item:b}}}
   return follow}
+ /* отряд из одних ботов тоже держится вместе: идут за первым живым */
+ const h=G.chars.find(m=>m.team===c.team&&m.state=='alive'&&!m.inPlane);
+ if(h&&h!==c&&hyp(h.x-c.x,h.z-c.z)>14&&hyp(h.x-c.x,h.z-c.z)<400)return{x:h.x+rnd(-6,6),z:h.z+rnd(-6,6),follow:1,rush:1};
  let best=null,bd=70;c.ai.crouchLoot=false;for(const it of G.loot){const d=hyp(it.x-c.x,it.z-c.z);if(d<bd&&it.by===undefined&&wantAuto(c,it.kind)){bd=d;best=it}}
  if(best)return{x:best.x,z:best.z,item:best};
  const Z=G.zone,pl=PLACES.filter(p=>hyp(p.x-Z.x,p.z-Z.z)<Z.r);
  if(pl.length&&Math.random()<.6){const p=pick(pl);return{x:p.x+rnd(-30,30),z:p.z+rnd(-30,30)}}
  const an=rnd(0,TAU),r=rnd(0,Z.r*.6);return{x:clamp(Z.x+Math.cos(an)*r,-1100,1100),z:clamp(Z.z+Math.sin(an)*r,-1100,1100)}}
+/* вражеская стенка рядом, а за ней враг: расстрелять её */
+function breakWall(c,dt){
+ const s=gun(c);if(!s||WPN[s.id].melee||s.mag+s.res<=0||!G.walls.length)return false;
+ for(const w of G.walls){if(w.team===c.team)continue;const p=w.parts[3],d=hyp(p.x-c.x,p.z-c.z);if(d>30)continue;
+  if(!G.chars.some(e=>e.team===w.team&&e.state!='dead'&&hyp(e.x-p.x,e.z-p.z)<8))continue;
+  const o=[c.x,c.y+bodyH(c)-.2,c.z],v=[p.x-o[0],p.y+1.1-o[1],p.z-o[2]],l=hyp(...v)||1,n=v.map(q=>q/l),hit=rayWorld(o,n,l+1).col;
+  if(!hit||hit.wall!==w)continue;
+  const yaw=Math.atan2(p.x-c.x,p.z-c.z);turnTo(c,yaw,DIFF[G.diff].turn,dt);c.stance=0;c.pitch=Math.asin(n[1]);
+  if(s.mag<=0)startReload(c);else if(Math.abs(angDiff(yaw,c.yaw))<.2&&c.cd<=0)shoot(c,n,o);
+  return true}
+ return false}
 function botUpdate(c,dt){
  const a=c.ai,D=DIFF[G.diff];
  c.move=0;
@@ -710,6 +724,7 @@ function botUpdate(c,dt){
   if(GIVE[gv.kind].has(c,l)){if(hyp(l.x-c.x,l.z-c.z)>2.2)goTo(c,l.x,l.z,6.4,dt);else handOver(l,c,gv.kind);return}
   let b=null,d=120;for(const it of G.loot){const k=hyp(it.x-c.x,it.z-c.z);if(k<d&&(gv.kind=='ammo'?!!WPN[it.kind]&&!WPN[it.kind].melee&&fits(l,WPN[it.kind].am).length>0:it.kind==gv.kind)){d=k;b=it}}
   if(!b||G.t-gv.t>40){c.ai.said=-9;say(c,'не нашёл, прости');l.give=null}else{if(d<1.6)take(c,b);else goTo(c,b.x,b.z,6,dt);return}}
+ if(!t&&!c.car&&breakWall(c,dt))return;
  if(t&&!c.car){
   const dx=t.x-c.x,dz=t.z-c.z,d=hyp(dx,dz),yaw=Math.atan2(dx,dz);
   turnTo(c,yaw,D.turn,dt);a.see+=dt;
@@ -1046,7 +1061,7 @@ function autoAim(dt){
  cam.yaw+=angDiff(Math.atan2(best.v[0],best.v[2]),cam.yaw)*k;cam.pitch+=(Math.asin(best.v[1]/best.l)-cam.pitch)*k}
 function jumpAction(){const me=G.me;if(me.inPlane){if(!NG('jump'))bail(me);return}if(me.state!='alive'||me.car||me.chute)return;if(me.stance){me.stance=0;return}if(me.vy==0&&me.grounded)me.vy=6.2}
 function bail(c){c.tpN=(c.tpN||0)+1;c.inPlane=false;c.chute=true;c.x=G.plane.x+rnd(-12,12);c.z=G.plane.z+rnd(-12,12);c.y=165;
- if(c.isBot){if(leadOf(c)){c.tx=null}else{const p=pick(PLACES),a=rnd(0,TAU),far=Math.random()<.35;c.tx=far?c.x+rnd(-200,200):p.x+Math.cos(a)*rnd(5,45);c.tz=far?c.z+rnd(-200,200):p.z+Math.sin(a)*rnd(5,45)}}}
+ if(c.isBot){if(leadOf(c)){c.tx=null}else{const p=pick(PLACES),a=rnd(0,TAU),far=Math.random()<.35,w=G.chars.find(m=>m!==c&&m.team===c.team&&m.isBot&&!m.inPlane&&m.chute&&m.tx!=null);c.tx=w?w.tx+rnd(-6,6):far?c.x+rnd(-200,200):p.x+Math.cos(a)*rnd(5,45);c.tz=w?w.tz+rnd(-6,6):far?c.z+rnd(-200,200):p.z+Math.sin(a)*rnd(5,45)}}}
 function carAction(){if(NG('car'))return;const me=G.me;if(me.car){leaveCar(me);return}if(nearCar&&me.state=='alive'){enterCar(me,nearCar);for(const m of G.chars)if(m.isBot&&m.team===me.team&&m.state=='alive'&&!m.car&&hyp(m.x-me.x,m.z-me.z)<18)enterCar(m,nearCar)}}
 function seatAction(){if(NG('seat'))return;const me=G.me,v=me.car;if(!v)return;const n=CARS[v.type].seats.length;for(let k=1;k<n;k++){const i=(me.seat+k)%n,o=v.riders[i];v.riders[i]=me;v.riders[me.seat]=o;if(o)o.seat=me.seat;me.seat=i;msg(i?'Пассажир: можно стрелять':'Водитель');return}}
 function medAction(){if(NG('med'))return;const me=G.me;if(me.med>0&&me.hp<100&&me.state=='alive'&&!me.car&&me.heal<=0)me.heal=3}
@@ -1226,7 +1241,7 @@ function drawCar(v){
  if(v.hp<s.hp*.35&&!v.dead)box(v.x,v.y+2+((G.t*2)%1),v.z,.8,.8,.8,0x555555,G.t,0,'sph')}
 let vp=new Float32Array(16),proj=new Float32Array(16),view=new Float32Array(16);
 function render(){
- const me=G.me,scale=[.6,.85,Math.min(1.6,devicePixelRatio||1)][SET.gfx],far=[330,520,800][SET.gfx]+(me.inPlane||me.chute?500:0);
+ const me=G.me,scale=[.55,.75,Math.min(1.6,devicePixelRatio||1)][SET.gfx],far=[330,520,800][SET.gfx]+(me.inPlane||me.chute?[200,300,500][SET.gfx]:0);
  const W=cv.clientWidth*scale|0,H=cv.clientHeight*scale|0;if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
  /* камера */
  const d=lookDir(),w=gun(me),zoom=input.aim&&w&&!WPN[w.id].melee?(WPN[w.id].zoom||2):1;
@@ -1334,7 +1349,11 @@ addEventListener('resize',fit);addEventListener('focusout',()=>setTimeout(fit,30
 /* координаты пальца в повёрнутой игре */
 const PX=e=>ROT?e.clientY:e.clientX,PY=e=>ROT?innerWidth-e.clientX:e.clientY;
 /* ---------- управление ---------- */
-const press=(id,down,up)=>{const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();down(e);if(up){b.setPointerCapture(e.pointerId)}});if(up)for(const t of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(t,up)};
+/* на части айфонов pointerdown не приходит, поэтому есть запасной touchstart */
+const press=(id,down,up)=>{const b=$(id);let pd=-1e9;
+ b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();pd=performance.now();down(e);if(up){try{b.setPointerCapture(e.pointerId)}catch(x){}}});
+ b.addEventListener('touchstart',e=>{e.preventDefault();if(EDIT||performance.now()-pd<600)return;const t=e.changedTouches[0];down({clientX:t.clientX,clientY:t.clientY,pointerId:-1})},{passive:false});
+ if(up)b.addEventListener('touchend',up);if(up)for(const t of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(t,up)};
 let aimId=null,ap=null,lookId=null,lx=0,ly=0,joyId=null,jx=0,jy=0;
 /* в прицеле камера медленнее, а на враге чуть «прилипает» */
 function look(dx,dy){const w=G&&gun(G.me),ads=input.aim&&w&&!WPN[w.id].melee,z=ads?WPN[w.id].zoom||2:1,k=.005*(SET.sens||1)/(ads?Math.pow(z,.85):1)*(G&&G.onFoe&&SET.aa?.6:1);cam.yaw-=dx*k;cam.pitch=clamp(cam.pitch-dy*k,-1.3,1.1);if(G)G.lookT=G.t}
@@ -1414,9 +1433,17 @@ for(const[k,L]of[['skA',SKA],['skP',SKP]]){L.forEach(([i,n,d],v)=>{const o=docum
 $('watch').onclick=()=>{$('end').hidden=true};$('play').onclick=startMatch;$('again').onclick=()=>{if(G&&G.net=='host')startOnline();else startMatch()};$('home').onclick=toMenu;
 syncMenu();toMenu();
 let last=performance.now();
-function loop(now){requestAnimationFrame(loop);
+/* если что-то сломалось, показываем текст на экране: по нему можно найти причину */
+function showError(e){let d=$('err');if(!d){d=document.createElement('div');d.id='err';d.style.cssText='position:fixed;left:8px;right:8px;bottom:4px;z-index:99;background:#900d;color:#fff;font:12px monospace;padding:6px;pointer-events:none;word-break:break-all';document.body.appendChild(d)}
+ d.textContent='Ошибка (сделай скриншот): '+(e&&e.message||e)+' | '+String(e&&e.stack||'').slice(0,160)}
+addEventListener('error',e=>showError(e.error||e.message));
+/* тормозит несколько секунд подряд — сами снижаем графику */
+let slowT=0;
+function autoGfx(ms){if(paused||!G||document.hidden||ms>1000){slowT=0;return}slowT=ms>45?slowT+ms:Math.max(0,slowT-ms);
+ if(slowT>3000&&SET.gfx>0){SET.gfx--;slowT=0;msg('Телефон не успевает — графика снижена','#fd5')}}
+function loop(now){requestAnimationFrame(loop);autoGfx(now-last);
  const dt=Math.min(.05,(now-last)/1000);last=now;
- if(G){if(!paused&&G.phase!='shop'&&$('bigmap').hidden!==undefined)update(dt);render()}
+ if(G){if(!paused&&G.phase!='shop')try{update(dt)}catch(e){showError(e)}try{render()}catch(e){showError(e)}}
  else{gl.clearColor(.1,.05,.03,1);gl.clear(gl.COLOR_BUFFER_BIT)}
 }
 requestAnimationFrame(loop);
