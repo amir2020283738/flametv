@@ -104,7 +104,7 @@ select{font:14px system-ui;padding:6px;border-radius:8px;max-width:80vw;touch-ac
  <h1>FLAME TV</h1>
  <div class="row"><button data-k="mode" data-v="kb">Королевская битва</button><button data-k="mode" data-v="bo">Битва отрядов 4×4</button><button data-k="mode" data-v="ult">Ультиматум 1×1</button></div>
  <div class="row" id="sizes"><button data-k="size" data-v="1">Соло</button><button data-k="size" data-v="2">Дуо</button><button data-k="size" data-v="4">Отряд</button></div>
- <div class="row">Боты: <button data-k="diff" data-v="easy">Лёгкий</button><button data-k="diff" data-v="mid">Средний</button><button data-k="diff" data-v="hard">Сложный</button></div>
+ <div class="row">Боты: <button data-k="diff" data-v="easy">Лёгкий</button><button data-k="diff" data-v="mid">Средний</button><button data-k="diff" data-v="hard">Сложный</button><button data-k="diff" data-v="pro">Профи</button></div>
  <div class="row">Активный навык: <select id="skA"></select></div>
  <div class="row">Пассивный навык: <select id="skP"></select></div>
  <div class="row">Чувствительность: <button data-k="sens" data-v="0.7">Низкая</button><button data-k="sens" data-v="1">Средняя</button><button data-k="sens" data-v="1.4">Высокая</button></div>
@@ -118,6 +118,7 @@ select{font:14px system-ui;padding:6px;border-radius:8px;max-width:80vw;touch-ac
 <div id="shop" class="screen" hidden></div>
 <div id="net" class="screen" hidden><div class="box"><h2>Игра с друзьями</h2>
  <div id="netStart"><div class="row"><input id="nick" maxlength="12" placeholder="Твой ник"></div>
+ <div class="row">Боты в онлайне: <button data-k="ndiff" data-v="mid">Средние</button><button data-k="ndiff" data-v="hard">Сложные</button><button data-k="ndiff" data-v="pro">Профи</button></div>
  <div class="row"><button class="go2" id="bHostU">Создать: ультиматум 1×1</button><button class="go2" id="bHostB">Создать: отряды 4×4</button><button class="go2" id="bHostK">Создать: королевская битва</button></div>
  <div class="row"><input id="codeIn" inputmode="numeric" maxlength="6" placeholder="Код друга"><button id="bJoin">Войти по коду</button></div></div>
  <div id="code"></div><div id="lobby"></div>
@@ -385,7 +386,9 @@ const fits=(c,k)=>[0,1].filter(i=>c.slots[i]&&WPN[c.slots[i].id].am===k);
 const DIFF={
  easy:{n:'Лёгкий',react:1.3,err:.09,view:60,turn:2.5,wall:.08,nade:0,dmg:.55,hear:40},
  mid:{n:'Средний',react:.7,err:.045,view:100,turn:4.5,wall:.45,nade:.15,dmg:.75,hear:70},
- hard:{n:'Сложный',react:.28,err:.017,view:150,turn:8,wall:.85,nade:.45,dmg:1,hear:110}};
+ hard:{n:'Сложный',react:.28,err:.017,view:150,turn:8,wall:.85,nade:.45,dmg:1,hear:110},
+ pro:{n:'Профи',react:.14,err:.007,view:190,turn:13,wall:.96,nade:.6,dmg:1,hear:160}};
+const HARD=()=>G.diff=='hard'||G.diff=='pro';
 const NAMES_M=['Артём','Данияр','Тимур','Макс','Илья','Нурик','Саша','Кирилл','Бек','Влад','Арсен','Егор','Айбек','Рома','Азамат','Дима','Марат','Никита','Алмаз','Эрик'];
 const NAMES_F=['Алина','Айжан','Даша','Мадина','Катя','Жанна','Вика','Сезим','Лера','Аида'];
 const TAIL=['','_07','KG','_pro','99','_тигр','','4ик','_огонь',''];
@@ -645,7 +648,7 @@ function findTarget(c){
   const d=hyp(e.x-c.x,e.z-c.z),range=D.view*(e.stance==2?.45:e.stance==1?.7:1);
   if(d>range)continue;
   const inFov=Math.abs(angDiff(Math.atan2(e.x-c.x,e.z-c.z),c.yaw))<1.25||d<9||c.ai.last&&G.t-c.ai.last.t<3||e===c.ai.t;
-  const score=d*(e.state=='down'?(G.diff=='hard'?1.6:4):1);
+  const score=d*(e.state=='down'?(HARD()?1.6:4):1);
   if(inFov&&score<bd&&losClear(c,e)){best=e;bd=score}}
  return best}
 function botThink(c){
@@ -696,7 +699,7 @@ function botUpdate(c,dt){
  /* поднимает союзника */
  const l=leadOf(c),mine=!!l&&a.help===l;
  if(mine&&c.car&&hyp(l.x-c.x,l.z-c.z)<30)leaveCar(c);
- if(a.help&&a.help.state=='down'&&!c.car&&(mine||!t||G.diff=='hard'&&c.walls>0)){
+ if(a.help&&a.help.state=='down'&&!c.car&&(mine||!t||HARD()&&c.walls>0)){
   const d=hyp(a.help.x-c.x,a.help.z-c.z);
   if(d>1.6){c.stance=0;goTo(c,a.help.x,a.help.z,mine?6.4:5.2,dt);if(mine)say(c,'иду к тебе, держись!')}
   else{if(t&&a.help.rev<.1){c.yaw=Math.atan2(t.x-c.x,t.z-c.z);placeWall(c)}c.stance=1;reviveTick(c,a.help,dt)}
@@ -714,17 +717,17 @@ function botUpdate(c,dt){
   c.pitch=Math.atan2(t.y+bodyH(t)*.65-(c.y+bodyH(c)-.2),d);
   if(a.see>D.react&&Math.abs(angDiff(yaw,c.yaw))<.25&&(!w.melee?d<w.range:d<w.range)){
    a.burst-=dt;
-   if(a.burst>-.0&&c.cd<=0){const o=[c.x,c.y+bodyH(c)-.2,c.z],v=[t.x-o[0],t.y+bodyH(t)*(G.diff=='hard'&&Math.random()<.2?.93:.6)-o[1],t.z-o[2]],l=hyp(...v);if(losClear(c,t))shoot(c,v.map(q=>q/l),o)}
-   if(a.burst<-(G.diff=='hard'?.25:G.diff=='mid'?.6:1.1))a.burst=rnd(.35,1)}
+   if(a.burst>-.0&&c.cd<=0){const o=[c.x,c.y+bodyH(c)-.2,c.z],v=[t.x-o[0],t.y+bodyH(t)*(HARD()&&Math.random()<.2?.93:.6)-o[1],t.z-o[2]],l=hyp(...v);if(losClear(c,t))shoot(c,v.map(q=>q/l),o)}
+   if(a.burst<-(HARD()?.25:G.diff=='mid'?.6:1.1))a.burst=rnd(.35,1)}
   /* стенка, гранаты */
   if(a.last&&c.flash>0&&c.walls>0&&c.wallCd<=0&&c.hp<80&&Math.random()<D.wall*dt*8)placeWall(c);
   if(d>10&&d<32&&Math.random()<D.nade*dt*.25){const u=[dx/d,d/55,dz/d];throwNade(c,c.nade>0?'nade':'smoke',u)}
   a.sideT2=(a.sideT2||0)-dt;if(a.sideT2<=0){a.sideT2=rnd(.6,1.8);a.strafe=pick([-1,1,G.diff=='easy'?0:1]);a.duck=G.diff!='easy'&&Math.random()<.3}
   c.stance=a.duck&&d>15?1:0;
   if(c.reload>0&&G.diff!='easy'){const cv_=findCover(c,t);if(cv_&&hyp(cv_.x-c.x,cv_.z-c.z)>.8){goTo(c,cv_.x,cv_.z,4.8,dt,true);return}}
-  const push=w.melee||w.pel&&d>9||G.diff=='hard'&&(t.state=='down'||a.style>.6&&d>18),flee=!w.melee&&c.hp<35&&G.diff!='easy';
+  const push=w.melee||w.pel&&d>9||HARD()&&(t.state=='down'||a.style>.6&&d>18),flee=!w.melee&&c.hp<35&&G.diff!='easy';
   if(w.melee&&d>30&&G.mode=='kb')walk(c,yaw+Math.PI,4,dt);
-  else if(push&&d>1.5)walk(c,yaw+(G.diff=='hard'&&d>15?a.strafe*.7:0),4.8,dt);
+  else if(push&&d>1.5)walk(c,yaw+(HARD()&&d>15?a.strafe*.7:0),4.8,dt);
   else if(flee)walk(c,yaw+Math.PI+a.strafe*.5,4.2,dt);
   else if(a.strafe&&a.style>.25)walk(c,yaw+a.strafe*1.57,c.stance?1.8:G.diff=='easy'?1.6:3,dt);
   if(w.melee&&d<2.3&&c.cd<=0&&a.see>D.react)shoot(c,[0,0,1]);
@@ -734,7 +737,7 @@ function botUpdate(c,dt){
  if(c.flash>0&&a.last){say(c,pick(LINES.hit));const cv_=findCover(c,a.last);if(cv_){a.cover=cv_;a.coverT=rnd(2,4)}if(c.walls>0&&c.wallCd<=0&&Math.random()<D.wall*.4){c.yaw=Math.atan2(a.last.x-c.x,a.last.z-c.z);placeWall(c)}}
  if(a.coverT>0&&a.cover){a.coverT-=dt;if(hyp(a.cover.x-c.x,a.cover.z-c.z)>.8)goTo(c,a.cover.x,a.cover.z,5.2,dt);else{c.stance=1;turnTo(c,Math.atan2(a.last?a.last.x-c.x:0,a.last?a.last.z-c.z:1),D.turn,dt)}return}
  if(outZone){
-  if(!c.car&&G.diff=='hard'){const v=G.cars.find(v=>!v.dead&&!v.riders[0]&&!CARS[v.type].water&&v.fuel>5&&hyp(v.x-c.x,v.z-c.z)<30);if(v&&hyp(c.x-Z.x,c.z-Z.z)-Z.r>25){if(hyp(v.x-c.x,v.z-c.z)<3)enterCar(c,v);else goTo(c,v.x,v.z,5.5,dt);return}}
+  if(!c.car&&HARD()){const v=G.cars.find(v=>!v.dead&&!v.riders[0]&&!CARS[v.type].water&&v.fuel>5&&hyp(v.x-c.x,v.z-c.z)<30);if(v&&hyp(c.x-Z.x,c.z-Z.z)-Z.r>25){if(hyp(v.x-c.x,v.z-c.z)<3)enterCar(c,v);else goTo(c,v.x,v.z,5.5,dt);return}}
   if(!c.car)goTo(c,Z.x,Z.z,5.3,dt);return}
  if(c.car)return;
  /* идёт на звук */
@@ -923,7 +926,7 @@ function drawDrops(far){
 /* ===== Матч, камера, отрисовка, интерфейс ===== */
 buildWorld();
 const TERRAIN=terrainMeshes();
-let SET={mode:'kb',size:1,diff:'mid',gfx:1,aa:1,sens:1,skA:0,skP:0};
+let SET={mode:'kb',size:1,diff:'mid',ndiff:'pro',gfx:1,aa:1,sens:1,skA:0,skP:0};
 Object.assign(SET,store('flametv_set')||{});
 const ARENAS={bo:{x:430,z:-355,r:62},ult:{x:0,z:0,r:36}};
 function arenaClamp(c){const A=G&&G.arena;if(!A)return;const d=hyp(c.x-A.x,c.z-A.z);if(d>A.r){c.x=A.x+(c.x-A.x)/d*A.r;c.z=A.z+(c.z-A.z)/d*A.r}}
@@ -1486,7 +1489,7 @@ function joinRoom(){
 function newNet(role,mode){input.shot=input.tap=false;document.activeElement?.blur?.();
  audioInit();if(AC&&AC.resume)AC.resume();
  if(G)for(const w of[...G.walls])removeWall(w);
- G={net:role,mode,diff:SET.diff,order:'follow',stay:{x:0,z:0},give:null,t:0,chars:[],loot:[],cars:[],walls:[],nades:[],smokes:[],tracers:[],sparks:[],booms:[],drops:[],over:false,hurt:0,marker:0,money:1500,cash:[],knock:mode!='ult',phase:'play',round:0,score:[0,0],arena:ARENAS[mode],ready:[]};
+ G={net:role,mode,diff:role=='host'?SET.ndiff:SET.diff,order:'follow',stay:{x:0,z:0},give:null,t:0,chars:[],loot:[],cars:[],walls:[],nades:[],smokes:[],tracers:[],sparks:[],booms:[],drops:[],over:false,hurt:0,marker:0,money:1500,cash:[],knock:mode!='ult',phase:'play',round:0,score:[0,0],arena:ARENAS[mode],ready:[]};
  const A=G.arena;G.zone=A?{x:A.x,z:A.z,r:A.r,nr:A.r,nx:A.x,nz:A.z}:{x:0,z:0,r:1600,nx:0,nz:0,nr:900,phase:0,wait:150,shrink:140};
  if(!A)G.arena=null;
  $('feed').innerHTML='';$('menu').hidden=$('end').hidden=$('shop').hidden=$('bigmap').hidden=$('net').hidden=true;$('hud').hidden=false;$('again').hidden=role=='guest';paused=false;
