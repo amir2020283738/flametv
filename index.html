@@ -441,8 +441,8 @@ const WPN={
  kuznec:{n:'M249',dmg:27,rate:.095,mag:90,rel:4.5,spr:.034,range:200,len:1,auto:1,price:2800}};
 const GUNS=Object.keys(WPN).filter(k=>!WPN[k].melee);
 /* патроны: 4 вида */
-const AMMO={ampist:['Пистолет',0x5b7cfa],ampp:['ПП',0xe8d44d],amavt:['Автомат',0xd9822b],amawm:['АВМ',0x8e5bd9]};
-for(const[k,a]of Object.entries({kremen:'ampist',osa:'ampist',grom:'ampist',molot:'ampist',shmel:'ampp',vihr:'ampp',bars:'amavt',sokol:'amavt',taiga:'amavt',kuznec:'amavt',berkut:'amawm',m24:'amawm'}))WPN[k].am=a;
+const AMMO={ampist:['Пистолет',0x5b7cfa],ampp:['ПП',0xe8d44d],amavt:['Автомат',0xd9822b],amawm:['АВМ',0x8e5bd9],amshot:['Дробовик',0xd23b2a]};
+for(const[k,a]of Object.entries({kremen:'ampist',osa:'ampist',grom:'amshot',molot:'amshot',shmel:'ampp',vihr:'ampp',bars:'amavt',sokol:'amavt',taiga:'amavt',kuznec:'amavt',berkut:'amavt',m24:'amawm'}))WPN[k].am=a;
 /* в каких слотах лежит оружие под эти патроны */
 const fits=(c,k)=>[0,1].filter(i=>c.slots[i]&&WPN[c.slots[i].id].am===k);
 const DIFF={
@@ -537,10 +537,10 @@ function damage(c,dmg,by,head){
  c.hp-=dmg;
  if(c.hp<=0){
   const mates=G.chars.some(m=>m!==c&&m.team===c.team&&m.state=='alive');
-  if(G.knock&&mates){c.state='down';c.hp=0;c.down=100;leaveCar(c);c.stance=0;msg(`${by?by.name:'Буря'} сбил с ног: ${c.name}`);if(c!==G.me)say(c,'подними меня!')}
+  if(G.knock&&mates){c.state='down';c.downBy=by&&by!==c&&enemies(by,c)?by:null;c.hp=0;c.down=100;leaveCar(c);c.stance=0;msg(`${by?by.name:'Буря'} сбил с ног: ${c.name}`);if(c!==G.me)say(c,'подними меня!')}
   else kill(c,by)}}
 function kill(c,by){
- if(c.state=='dead')return;leaveCar(c);c.state='dead';c.hp=0;c.deadT=G.t;
+ if(c.state=='dead')return;if(c.state=='down'&&c.downBy)by=c.downBy;leaveCar(c);c.state='dead';c.hp=0;c.deadT=G.t;
  if(by&&by!==c&&enemies(by,c)){by.kills++;if(by===G.me){profile.kills++;G.money+=300}else if(by.remote)G.cash[G.chars.indexOf(by)]+=300}
  msg(`${by&&by!==c?by.name:'Буря'} ✖ ${c.name}`,by===G.me?'#fd5':c===G.me?'#f66':null);
  if(G.mode=='kb'){for(const s of c.slots)if(s&&!WPN[s.id].melee)drop(s.id,c.x+rnd(-1,1),c.z+rnd(-1,1),c.y);if(c.med)drop('med',c.x+1,c.z,c.y);if(c.walls)drop('wall',c.x-1,c.z,c.y)}
@@ -598,8 +598,8 @@ function explode(x,y,z,by,r,dmg,skip){
 let LID=0;
 function drop(kind,x,z,y){G.loot.push({id:++LID,kind,x,z,y:groundAt(x,z,(y??terr(x,z))+.5),t:Math.random()*6})}
 function spawnLoot(){
- const kinds=[...GUNS.filter(g=>g!='igla'),...GUNS.filter(g=>!['igla','kuznec','taiga','m24'].includes(g)),'med','med','med','med','wall','wall','wall','wall','armor1','armor1','armor2','armor3','helm1','helm2','helm3','ampist','ampp','amavt','amavt','amawm','nade','smoke','pack'];if(G.mode=='kb')for(let i=0,L=LOOTSPOTS.length;i<5&&L;i++){const[x,z]=LOOTSPOTS[(L*i/5|0)+ri(L/5|0)];drop('flare',x+rnd(-1,1),z+rnd(-1,1))}
- const g=seed;for(const[x,z]of LOOTSPOTS){if(Math.random()<.85){const k=pick(kinds);drop(k,x+rnd(-.6,.6),z+rnd(-.6,.6));if(WPN[k]&&WPN[k].am)drop(WPN[k].am,x+rnd(-1.2,1.2),z+rnd(-1.2,1.2))}if(Math.random()<.45)drop(pick(['ampp','amavt','amavt','ampist','med','wall','wall','armor1','helm1']),x+rnd(-1.4,1.4),z+rnd(-1.4,1.4))}seed=g}
+ const kinds=[...GUNS.filter(g=>g!='igla'),...GUNS.filter(g=>!['igla','kuznec','taiga','m24'].includes(g)),'med','med','med','med','wall','wall','wall','wall','armor1','armor1','armor2','armor3','helm1','helm2','helm3','ampist','ampp','amavt','amavt','amawm','amshot','nade','smoke','pack'];if(G.mode=='kb')for(let i=0,L=LOOTSPOTS.length;i<5&&L;i++){const[x,z]=LOOTSPOTS[(L*i/5|0)+ri(L/5|0)];drop('flare',x+rnd(-1,1),z+rnd(-1,1))}
+ const g=seed;for(const[x,z]of LOOTSPOTS){if(Math.random()<.85){const k=pick(kinds);drop(k,x+rnd(-.6,.6),z+rnd(-.6,.6));if(WPN[k]&&WPN[k].am)drop(WPN[k].am,x+rnd(-1.2,1.2),z+rnd(-1.2,1.2))}if(Math.random()<.45)drop(pick(['ampp','amavt','amavt','ampist','amshot','med','wall','wall','armor1','helm1']),x+rnd(-1.4,1.4),z+rnd(-1.4,1.4))}seed=g}
 const itemName=k=>WPN[k]?WPN[k].n:{flare:'Сигнальный пистолет',med:'Аптечка',wall:'Стенки ×2',...Object.fromEntries(Object.entries(AMMO).map(([k,v])=>[k,'Патроны '+v[0]])),nade:'Граната',smoke:'Дым',pack:'Рюкзак',armor1:'Броня 1',armor2:'Броня 2',armor3:'Броня 3',helm1:'Шлем 1',helm2:'Шлем 2',helm3:'Шлем 3'}[k];
 function wantAuto(c,k){
  if(WPN[k])return!WPN[k].melee&&(!c.slots[0]||!c.slots[1]&&c.slots[0].id!==k);
@@ -1136,7 +1136,7 @@ function nextRound(){
  cam.yaw=G.me.yaw;cam.pitch=-.05;G.phase='shop';G.ready=[false,false];
  if(G.net=='host')sendSpawns();
  openShop()}
-const AMMO_PRICE={ampist:100,ampp:150,amavt:200,amawm:300};
+const AMMO_PRICE={ampist:100,ampp:150,amavt:200,amawm:300,amshot:200};
 function shopItems(kb){return[...GUNS.filter(k=>!WPN[k].inf).map(k=>[k,WPN[k].n,WPN[k].price]),...(kb?Object.entries(AMMO).map(([k,v])=>[k,'Патроны '+v[0],AMMO_PRICE[k]]):[]),['armor2','Броня 2',600],['armor3','Броня 3',1200],['helm2','Шлем 2',500],['helm3','Шлем 3',900],...(kb?[['pack','Рюкзак',400]]:[]),['wall','Стенки ×2',200],['med','Аптечка',150],['nade','Граната',300],['smoke','Дым',200]]}
 const nearShop=c=>(G.revs||[]).some(r=>hyp(r.x-c.x,r.z-c.z)<4.5&&Math.abs(r.y-c.y)<3);
 function openShop(){
